@@ -1,0 +1,86 @@
+package config
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/joho/godotenv"
+)
+
+type Config struct {
+	ServerPort      string
+	DBHost          string
+	DBPort          string
+	DBUser          string
+	DBPassword      string
+	DBName          string
+	RedisHost       string
+	RedisPort       string
+	RedisPassword   string
+	RedisDB         int
+	JWTSecret       string
+	JWTExpireHours  int
+	SMSAccessKeyID  string
+	SMSAccessKeySecret string
+	ImageUploadPath string
+	MaxImageSize    int64
+}
+
+var AppConfig *Config
+
+func LoadConfig() error {
+	err := godotenv.Load()
+	if err != nil {
+		return err
+	}
+
+	AppConfig = &Config{
+		ServerPort:      getEnv("SERVER_PORT", "8080"),
+		DBHost:          getEnv("DB_HOST", "localhost"),
+		DBPort:          getEnv("DB_PORT", "3306"),
+		DBUser:          getEnv("DB_USER", "root"),
+		DBPassword:      getEnv("DB_PASSWORD", "123456"),
+		DBName:          getEnv("DB_NAME", "voucher_platform"),
+		RedisHost:       getEnv("REDIS_HOST", "localhost"),
+		RedisPort:       getEnv("REDIS_PORT", "6379"),
+		RedisPassword:   getEnv("REDIS_PASSWORD", ""),
+		RedisDB:         getEnvAsInt("REDIS_DB", 0),
+		JWTSecret:       getEnv("JWT_SECRET", "voucher_platform_jwt_secret_key_2024"),
+		JWTExpireHours:  getEnvAsInt("JWT_EXPIRE_HOURS", 24),
+		SMSAccessKeyID:  getEnv("SMS_ACCESS_KEY_ID", ""),
+		SMSAccessKeySecret: getEnv("SMS_ACCESS_KEY_SECRET", ""),
+		ImageUploadPath: getEnv("IMAGE_UPLOAD_PATH", "./uploads"),
+		MaxImageSize:    getEnvAsInt64("MAX_IMAGE_SIZE", 2097152),
+	}
+
+	return nil
+}
+
+func getEnv(key, defaultValue string) string {
+	if value, exists := os.LookupEnv(key); exists {
+		return value
+	}
+	return defaultValue
+}
+
+func getEnvAsInt(key string, defaultValue int) int {
+	if value, exists := os.LookupEnv(key); exists {
+		var result int
+		_, err := fmt.Sscanf(value, "%d", &result)
+		if err == nil {
+			return result
+		}
+	}
+	return defaultValue
+}
+
+func getEnvAsInt64(key string, defaultValue int64) int64 {
+	if value, exists := os.LookupEnv(key); exists {
+		var result int64
+		_, err := fmt.Sscanf(value, "%d", &result)
+		if err == nil {
+			return result
+		}
+	}
+	return defaultValue
+}

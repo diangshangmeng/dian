@@ -1,0 +1,144 @@
+import type { AvatarProps } from '@nuxt/ui'
+
+export type UserStatus = 'subscribed' | 'unsubscribed' | 'bounced'
+export type SaleStatus = 'paid' | 'failed' | 'refunded'
+
+export type OrderStatus = 0 | 1 | 2 | 3
+
+export interface Order {
+  id: number
+  orderNo: string
+  buyerPhone: string
+  sellerPhone: string
+  amount: number
+  status: OrderStatus
+  createdAt: string
+  paymentVoucher?: string
+}
+
+export type AuditStatus = 'pending' | 'approved' | 'rejected'
+
+export interface Merchant {
+  ID: number
+  CreatedAt: string
+  UpdatedAt: string
+  DeletedAt: string | null
+  Phone: string
+  Password: string
+  CityID: number
+  Status: number
+  AuthStatus: number
+  AuditRemark: string
+  IDCardFront: string
+  IDCardBack: string
+  BusinessLicense: string
+  PaymentCode: string
+}
+
+export interface User {
+  id: number
+  name: string
+  email: string
+  avatar?: AvatarProps
+  status: UserStatus
+  location: string
+}
+
+export { type User as MerchantUser, type UserStatus as MerchantUserStatus } from './user'
+
+export interface Mail {
+  id: number
+  unread?: boolean
+  from: User
+  subject: string
+  body: string
+  date: string
+}
+
+export interface Member {
+  name: string
+  username: string
+  role: 'member' | 'owner'
+  avatar: AvatarProps
+}
+
+export interface Stat {
+  title: string
+  icon: string
+  value: number | string
+  variation: number
+  formatter?: (value: number) => string
+}
+
+export interface Sale {
+  id: string
+  date: string
+  status: SaleStatus
+  email: string
+  amount: number
+}
+
+export interface Notification {
+  id: number
+  unread?: boolean
+  sender: User
+  body: string
+  date: string
+}
+
+export type Period = 'daily' | 'weekly' | 'monthly'
+
+export interface Range {
+  start: Date
+  end: Date
+}
+
+export type CouponStatus = 'available' | 'locked' | 'sold'
+
+export interface Coupon {
+  id: string
+  code: string
+  originalPrice: number
+  status: CouponStatus
+  owner: string
+  createdAt: string
+}
+
+export type ListingStatus = 0 | 1
+
+export interface Listing {
+  id: number
+  couponId: number
+  code: string
+  price: number
+  originalPrice: number
+  sellerPhone: string
+  status: ListingStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DashboardStats {
+  userTotal: number
+  userToday: number
+  userPending: number
+  orderTotal: number
+  orderToday: number
+  orderPending: number
+  orderCompleted: number
+  orderCancelled: number
+  transactionTotal: number
+  transactionToday: number
+  couponTotal: number
+  couponAvailable: number
+  couponLocked: number
+  listingTotal: number
+  listingForSale: number
+  listingSold: number
+}
+
+export interface AdminUser {
+  admin_id: number
+  username: string
+  role: string
+}

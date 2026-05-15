@@ -1,0 +1,11 @@
+# This file configures the analyzer for Flutter code analysis.
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+linter:
+  rules:
+    prefer_single_quotes: true
+    avoid_print: false
