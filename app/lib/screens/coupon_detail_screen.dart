@@ -16,26 +16,22 @@ class CouponDetailScreen extends StatefulWidget {
 }
 
 class _CouponDetailScreenState extends State<CouponDetailScreen> {
-  Map<String, dynamic>? _couponInfo;
+  Map<String, dynamic>? _productInfo;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadCouponInfo();
+    _loadProductInfo();
   }
 
-  void _loadCouponInfo() async {
+  void _loadProductInfo() async {
     try {
-      var response = await ApiProvider.getListingList();
+      var response = await ApiProvider.getProductDetail(int.parse(widget.id));
       var data = response.data['data'];
-      List<Map<String, dynamic>> listings = List<Map<String, dynamic>>.from(data['list'] ?? []);
-      
+
       setState(() {
-        _couponInfo = listings.firstWhere(
-          (item) => item['id'].toString() == widget.id,
-          orElse: () => {},
-        );
+        _productInfo = Map<String, dynamic>.from(data ?? {});
         _isLoading = false;
       });
     } catch (e) {
@@ -46,9 +42,19 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
     }
   }
 
+  String _formatPrice(int price) {
+    return '¥${(price / 100).toStringAsFixed(2)}';
+  }
+
+  String _getFullImageUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    const baseUrl = 'http://192.168.1.15:8080';
+    return url.startsWith('http') ? url : '$baseUrl$url';
+  }
+
   void _buyNow() {
-    if (_couponInfo == null || _couponInfo!.isEmpty) return;
-    context.push('/order/create?listingId=${_couponInfo!['id']}');
+    if (_productInfo == null || _productInfo!.isEmpty) return;
+    context.push('/order/create?productId=${_productInfo!['ID']}');
   }
 
   @override
@@ -56,18 +62,49 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
-        title: const Text('券详情'),
+        title: const Text('商品详情'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _couponInfo == null || _couponInfo!.isEmpty
-              ? const Center(child: Text('券信息不存在'))
+          : _productInfo == null || _productInfo!.isEmpty
+              ? const Center(child: Text('商品信息不存在'))
               : SingleChildScrollView(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
+                        width: double.infinity,
+                        height: 300.h,
+                        color: Colors.grey.shade200,
+                        child:
+                            _getFullImageUrl(_productInfo!['DisplayImageURL'])
+                                    .isNotEmpty
+                                ? Image.network(
+                                    _getFullImageUrl(
+                                        _productInfo!['DisplayImageURL']),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Center(
+                                        child: Icon(
+                                          Icons.image,
+                                          size: 80.sp,
+                                          color: Colors.grey,
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Center(
+                                    child: Icon(
+                                      Icons.image,
+                                      size: 80.sp,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                      ),
+                      Container(
+                        width: double.infinity,
                         margin: EdgeInsets.all(16.w),
-                        padding: EdgeInsets.all(24.w),
+                        padding: EdgeInsets.all(20.w),
                         decoration: BoxDecoration(
                           color: AppTheme.bgSecondary,
                           borderRadius: BorderRadius.circular(16.r),
@@ -80,46 +117,32 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
                           ],
                         ),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '¥${_couponInfo!['originalPrice']}',
-                              style: const TextStyle(
-                                fontSize: 48,
+                              _productInfo!['Title'] ?? '',
+                              style: TextStyle(
+                                fontSize: 20.sp,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            SizedBox(height: 12.h),
+                            Text(
+                              _formatPrice(_productInfo!['Price'] ?? 0),
+                              style: TextStyle(
+                                fontSize: 28.sp,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.error,
                               ),
                             ),
                             SizedBox(height: 16.h),
                             Text(
-                              '面值',
+                              _productInfo!['Description'] ?? '',
                               style: TextStyle(
-                                fontSize: 16,
-                                color: AppTheme.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        margin: EdgeInsets.symmetric(horizontal: 16.w),
-                        padding: EdgeInsets.all(16.w),
-                        decoration: BoxDecoration(
-                          color: AppTheme.bgSecondary,
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              '售价',
-                              style: TextStyle(fontSize: 16),
-                            ),
-                            Text(
-                              '¥${_couponInfo!['sellingPrice']}',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryBlue,
+                                fontSize: 14.sp,
+                                color: AppTheme.textSecondary,
+                                height: 1.6,
                               ),
                             ),
                           ],
@@ -161,4 +184,6 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
       ),
     );
   }
+
+
 }

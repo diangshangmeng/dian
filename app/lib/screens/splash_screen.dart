@@ -106,50 +106,70 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: AppTheme.primaryBlue,
       body: SafeArea(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 100.w,
-                height: 100.h,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20.r),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
+        child: Stack(
+          children: [
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 100.w,
+                    height: 100.h,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20.r),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.card_giftcard,
-                  size: 50.sp,
-                  color: AppTheme.primaryBlue,
+                    child: Icon(
+                      Icons.card_giftcard,
+                      size: 50.sp,
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                  SizedBox(height: 20.h),
+                  Text(
+                    '滇商盟',
+                    style: TextStyle(
+                      fontSize: 28.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 30.h,
+              child: const Center(
+                child: Text(
+                  '@2026 滇商盟',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.white54,
+                  ),
                 ),
               ),
-              SizedBox(height: 20.h),
-              Text(
-                '滇商盟',
-                style: TextStyle(
-                  fontSize: 28.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 40.h),
-              Text(
-                '$_countdown',
+            ),
+            Positioned(
+              right: 20.w,
+              bottom: 60.h,
+              child: Text(
+                '${_countdown}秒进入交易大厅',
                 style: TextStyle(
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: Colors.white70,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

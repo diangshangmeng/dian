@@ -1,4 +1,5 @@
 import { apiRequest, type ApiError } from '~/utils/request'
+import type { ProductImageListResponse, ProductListResponse, PaymentCodeImageListResponse, PaymentCodeImage } from '~/types'
 
 export const useAdminApi = () => {
   const { handleError } = useErrorHandler()
@@ -101,6 +102,116 @@ export const useAdminApi = () => {
     return authenticatedRequest('GET', '/api/admin/coupon/detail', { id })
   }
 
+  const batchUploadImages = (formData: FormData) => {
+    return authenticatedRequest('POST', '/api/admin/product-image/batch-upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+  }
+
+  const getProductImageList = (params?: {
+    page?: number
+    page_size?: number
+    is_used?: boolean
+  }) => {
+    return authenticatedRequest<ProductImageListResponse>('GET', '/api/admin/product-image/list', params)
+  }
+
+  const getProductImageDetail = (id: number) => {
+    return authenticatedRequest('GET', `/api/admin/product-image/detail/${id}`)
+  }
+
+  const updateProductImage = (id: number, data: { name?: string; tags?: string }) => {
+    return authenticatedRequest('PUT', `/api/admin/product-image/update/${id}`, data)
+  }
+
+  const markImageAsUsed = (id: number) => {
+    return authenticatedRequest('PUT', `/api/admin/product-image/mark-used/${id}`)
+  }
+
+  const deleteProductImage = (id: number) => {
+    return authenticatedRequest('DELETE', `/api/admin/product-image/delete/${id}`)
+  }
+
+  const batchDeleteProductImages = (ids: number[]) => {
+    return authenticatedRequest('POST', '/api/admin/product-image/batch-delete', { ids })
+  }
+
+  const getProductList = (params?: {
+    page?: number
+    page_size?: number
+  }) => {
+    return authenticatedRequest<ProductListResponse>('GET', '/api/admin/product/list', params)
+  }
+
+  const getProduct = (id: number) => {
+    return authenticatedRequest('GET', `/api/admin/product/${id}`)
+  }
+
+  const createProduct = (data: {
+    title: string
+    description: string
+    price: number
+    display_image_id: number
+    payment_image_id: number
+  }) => {
+    return authenticatedRequest('POST', '/api/admin/product', data)
+  }
+
+  const updateProduct = (id: number, data: {
+    title?: string
+    description?: string
+    price?: number
+    display_image_id?: number
+    payment_image_id?: number
+  }) => {
+    return authenticatedRequest('PUT', `/api/admin/product/${id}`, data)
+  }
+
+  const deleteProduct = (id: number) => {
+    return authenticatedRequest('DELETE', `/api/admin/product/${id}`)
+  }
+
+  const unlockProduct = (id: number) => {
+    return authenticatedRequest('PUT', `/api/admin/product/${id}/unlock`)
+  }
+
+  const onShelfProduct = (id: number) => {
+    return authenticatedRequest('PUT', `/api/admin/product/${id}/on-shelf`)
+  }
+
+  const offShelfProduct = (id: number) => {
+    return authenticatedRequest('PUT', `/api/admin/product/${id}/off-shelf`)
+  }
+
+  const uploadPaymentCodeImage = (formData: FormData) => {
+    return authenticatedRequest<PaymentCodeImage>('POST', '/api/admin/payment-code-image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+  }
+
+  const getPaymentCodeImageList = (params?: {
+    page?: number
+    page_size?: number
+  }) => {
+    return authenticatedRequest<PaymentCodeImageListResponse>('GET', '/api/admin/payment-code-image/list', params)
+  }
+
+  const getPaymentCodeImageDetail = (id: number) => {
+    return authenticatedRequest<PaymentCodeImage>('GET', `/api/admin/payment-code-image/${id}`)
+  }
+
+  const updatePaymentCodeImage = (id: number, data: { company_name: string }) => {
+    return authenticatedRequest<PaymentCodeImage>('PUT', `/api/admin/payment-code-image/${id}`, data)
+  }
+
+  const deletePaymentCodeImage = (id: number) => {
+    return authenticatedRequest('DELETE', `/api/admin/payment-code-image/${id}`)
+  }
+
   return {
     getPendingUsers,
     getAllUsers,
@@ -110,6 +221,26 @@ export const useAdminApi = () => {
     getAllOrders,
     cancelOrder,
     getCouponList,
-    getCouponDetail
+    getCouponDetail,
+    batchUploadImages,
+    getProductImageList,
+    getProductImageDetail,
+    updateProductImage,
+    markImageAsUsed,
+    deleteProductImage,
+    batchDeleteProductImages,
+    getProductList,
+    getProduct,
+    createProduct,
+    updateProduct,
+    deleteProduct,
+    unlockProduct,
+    onShelfProduct,
+    offShelfProduct,
+    uploadPaymentCodeImage,
+    getPaymentCodeImageList,
+    getPaymentCodeImageDetail,
+    updatePaymentCodeImage,
+    deletePaymentCodeImage
   }
 }

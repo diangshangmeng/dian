@@ -1,0 +1,243 @@
+package controller
+
+import (
+	"strconv"
+
+	"voucher-platform/model"
+	"voucher-platform/service"
+	"voucher-platform/util"
+
+	"github.com/gin-gonic/gin"
+)
+
+func CreateProduct(c *gin.Context) {
+	adminID := c.MustGet("adminID").(uint64)
+	adminPhone := c.MustGet("adminPhone").(string)
+
+	var req struct {
+		Title            string `json:"title" binding:"required"`
+		Description      string `json:"description"`
+		Price            int64  `json:"price" binding:"required"`
+		DisplayImageID    uint   `json:"display_image_id"`
+		PaymentImageID    uint   `json:"payment_image_id"`
+		DisplayImageURL   string `json:"display_image_url"`
+		PaymentImageURL   string `json:"payment_image_url"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	product := &model.Product{
+		Title:            req.Title,
+		Description:      req.Description,
+		Price:            req.Price,
+		DisplayImageID:    req.DisplayImageID,
+		PaymentImageID:    req.PaymentImageID,
+		DisplayImageURL:   req.DisplayImageURL,
+		PaymentImageURL:   req.PaymentImageURL,
+	}
+
+	if err := service.CreateProduct(product, uint(adminID), adminPhone); err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}
+
+func GetProductList(c *gin.Context) {
+	page := 1
+	pageSize := 20
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	list, total, err := service.GetProductList(page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	result := gin.H{
+		"list":      list,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
+}
+
+func GetProductDetail(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}
+
+func UpdateProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	var req struct {
+		Title            string `json:"title"`
+		Description      string `json:"description"`
+		Price            int64  `json:"price"`
+		DisplayImageID    uint   `json:"display_image_id"`
+		PaymentImageID    uint   `json:"payment_image_id"`
+		DisplayImageURL   string `json:"display_image_url"`
+		PaymentImageURL   string `json:"payment_image_url"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	if req.Title != "" {
+		product.Title = req.Title
+	}
+	if req.Description != "" {
+		product.Description = req.Description
+	}
+	if req.Price != 0 {
+		product.Price = req.Price
+	}
+	if req.DisplayImageID != 0 {
+		product.DisplayImageID = req.DisplayImageID
+	}
+	if req.PaymentImageID != 0 {
+		product.PaymentImageID = req.PaymentImageID
+	}
+	if req.DisplayImageURL != "" {
+		product.DisplayImageURL = req.DisplayImageURL
+	}
+	if req.PaymentImageURL != "" {
+		product.PaymentImageURL = req.PaymentImageURL
+	}
+
+	if err := service.UpdateProduct(product); err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}
+
+func DeleteProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	adminPhone := c.MustGet("adminPhone").(string)
+
+	if err := service.DeleteProduct(id, adminPhone); err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, nil)
+}
+
+func GetAppProductList(c *gin.Context) {
+	page := 1
+	pageSize := 20
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	list, total, err := service.GetProductList(page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	result := gin.H{
+		"list":      list,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
+}
+
+func GetAppProductDetail(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}

@@ -35,6 +35,14 @@ const (
 	ErrCodeNoPermission      = 4003
 
 	ErrCodeAdminAuthFailed   = 5001
+
+	ErrCodeImageNotFound     = 6001
+	ErrCodeImageAlreadyUsed  = 6002
+	ErrCodeProductNotFound     = 7001
+	ErrCodeProductNoPermission = 7002
+	ErrCodeProductUnavailable  = 7003
+	ErrCodeProductStatusError = 7004
+	ErrCodePaymentCodeImageNotFound = 8001
 )
 
 type BizError struct {

@@ -43,6 +43,27 @@ const links = [[{
     open.value = false
   }
 }, {
+  label: '商品图片管理',
+  icon: 'i-lucide-image',
+  to: '/product-images',
+  onSelect: () => {
+    open.value = false
+  }
+}, {
+  label: '付款码图片管理',
+  icon: 'i-lucide-qr-code',
+  to: '/payment-code-images',
+  onSelect: () => {
+    open.value = false
+  }
+}, {
+  label: '商品管理',
+  icon: 'i-lucide-package',
+  to: '/products',
+  onSelect: () => {
+    open.value = false
+  }
+}, {
   label: '系统设置',
   to: '/settings',
   icon: 'i-lucide-settings',
@@ -152,7 +173,5 @@ onMounted(async () => {
     <UDashboardSearch :groups="groups" />
 
     <slot />
-
-    <NotificationsSlideover />
   </UDashboardGroup>
 </template>

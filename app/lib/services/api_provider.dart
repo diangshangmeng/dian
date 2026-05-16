@@ -57,12 +57,20 @@ class ApiProvider {
     return await api.submitAuth(data);
   }
 
-  static Future<Response> getListingList() async {
+  static Future<Response> getProductList({int page = 1, int pageSize = 20}) async {
     if (_mode == ApiMode.mock) {
-      return await MockApiService.getListingList();
+      return await MockApiService.getProductList(page: page, pageSize: pageSize);
     }
     ApiService api = await ApiService().init();
-    return await api.getListingList();
+    return await api.getProductList(page: page, pageSize: pageSize);
+  }
+
+  static Future<Response> getProductDetail(int id) async {
+    if (_mode == ApiMode.mock) {
+      return await MockApiService.getProductDetail(id);
+    }
+    ApiService api = await ApiService().init();
+    return await api.getProductDetail(id);
   }
 
   static Future<Response> addCoupon(Map<String, dynamic> data) async {
@@ -159,5 +167,29 @@ class ApiProvider {
     }
     ApiService api = await ApiService().init();
     return await api.uploadOrderImage(filePath, orderNo);
+  }
+
+  static Future<Response> addProduct(Map<String, dynamic> data) async {
+    if (_mode == ApiMode.mock) {
+      return await MockApiService.addProduct(data);
+    }
+    ApiService api = await ApiService().init();
+    return await api.addProduct(data);
+  }
+
+  static Future<Response> getMyProducts() async {
+    if (_mode == ApiMode.mock) {
+      return await MockApiService.getMyProducts();
+    }
+    ApiService api = await ApiService().init();
+    return await api.getMyProducts();
+  }
+
+  static Future<Response> createProductListing(Map<String, dynamic> data) async {
+    if (_mode == ApiMode.mock) {
+      return await MockApiService.createProductListing(data);
+    }
+    ApiService api = await ApiService().init();
+    return await api.createProductListing(data);
   }
 }

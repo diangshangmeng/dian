@@ -1,0 +1,75 @@
+package service
+
+import (
+	"voucher-platform/model"
+	"voucher-platform/repository"
+	"voucher-platform/util"
+)
+
+func CreateProduct(product *model.Product, adminID uint, adminPhone string) error {
+	product.OwnerID = adminID
+	product.OwnerPhone = adminPhone
+	return repository.CreateProduct(product)
+}
+
+func GetProductByID(id uint64) (*model.Product, error) {
+	return repository.GetProductByID(id)
+}
+
+func GetProductList(page int, pageSize int) ([]model.Product, int64, error) {
+	return repository.GetProductList(page, pageSize)
+}
+
+func UpdateProduct(product *model.Product) error {
+	return repository.UpdateProduct(product)
+}
+
+func DeleteProduct(id uint64, adminPhone string) error {
+	product, err := repository.GetProductByID(id)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	if product.OwnerPhone != adminPhone {
+		return util.NewBizError(util.ErrCodeProductNoPermission, "无权删除此商品")
+	}
+	return repository.DeleteProduct(id)
+}
+
+func UpdateProductStatus(productID uint64, status int) error {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	product.Status = status
+	return repository.UpdateProduct(product)
+}
+
+func GetProductStatus(productID uint64) (int, error) {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return -1, util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	return product.Status, nil
+}
+
+func SetProductStatusLock(productID uint64, reason string) error {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	product.Status = 2
+	product.LockReason = reason
+	return repository.UpdateProduct(product)
+}
+
+func ResetProductToAvailable(productID uint64) error {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	product.Status = 0
+	product.OrderTime = nil
+	product.PayTime = nil
+	product.LockReason = ""
+	return repository.UpdateProduct(product)
+}

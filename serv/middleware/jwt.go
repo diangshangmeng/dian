@@ -95,6 +95,7 @@ func AdminJWTMiddleware() gin.HandlerFunc {
 		adminIDFloat, _ := claims["admin_id"].(float64)
 		adminID := uint64(adminIDFloat)
 		c.Set("adminID", adminID)
+		c.Set("adminPhone", claims["username"])
 		c.Next()
 	}
 }

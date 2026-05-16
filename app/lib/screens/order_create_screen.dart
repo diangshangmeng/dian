@@ -9,9 +9,9 @@ import '../services/api_provider.dart';
 import '../utils/theme.dart';
 
 class OrderCreateScreen extends StatefulWidget {
-  final String listingId;
+  final String productId;
 
-  const OrderCreateScreen({super.key, required this.listingId});
+  const OrderCreateScreen({super.key, required this.productId});
 
   @override
   State<OrderCreateScreen> createState() => _OrderCreateScreenState();
@@ -41,17 +41,19 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
   void _createOrder() async {
     try {
       var response = await ApiProvider.createOrder({
-        'listingId': widget.listingId,
+        'productId': widget.productId,
       });
 
       var data = response.data['data'];
       setState(() {
         _orderInfo = {
           'orderNo': data['orderNo'],
-          'originalPrice': 1000.00,
-          'sellingPrice': 950.00,
+          'productTitle': data['productTitle'],
+          'productImage': data['productImage'],
+          'originalPrice': data['originalPrice'],
+          'sellingPrice': data['sellingPrice'],
         };
-        _sellerPaymentCode = 'https://neeko-copilot.bytedance.net/api/text_to_image?prompt=payment%20qr%20code%20wechat%20alipay%20clean%20simple&image_size=square';
+        _sellerPaymentCode = data['sellerPaymentCode'] ?? '';
         _isLoading = false;
       });
 
@@ -177,7 +179,52 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                           ),
                           padding: EdgeInsets.all(16.w),
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Row(
+                                children: [
+                                  if (_orderInfo!['productImage'] != null)
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      child: Image.network(
+                                        _orderInfo!['productImage'],
+                                        width: 80.w,
+                                        height: 80.h,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _orderInfo!['productTitle'] ?? '',
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        SizedBox(height: 8.h),
+                                        if (_orderInfo!['originalPrice'] != null)
+                                          Text(
+                                            '原价: ¥${(_orderInfo!['originalPrice'] as num) / 100}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppTheme.textTertiary,
+                                              decoration: TextDecoration.lineThrough,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: 16.h),
+                              const Divider(height: 1),
+                              SizedBox(height: 16.h),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
@@ -191,7 +238,7 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                                 children: [
                                   const Text('售价'),
                                   Text(
-                                    '¥${_orderInfo!['sellingPrice']}',
+                                    '¥${(_orderInfo!['sellingPrice'] as num) / 100}',
                                     style: const TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.bold,

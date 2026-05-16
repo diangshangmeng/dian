@@ -11,6 +11,7 @@ serv/logs
 serv/main
 serv/AGENTS.md
 serv/cmd/cmd
+serv/voucher-platform
 
 app/docs
 app/.trae

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:clipboard/clipboard.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -107,21 +106,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  void _copyCouponCode() async {
-    if (_orderDetail == null) return;
-    await FlutterClipboard.copy(_orderDetail!['couponCode'] ?? '');
-    BotToast.showText(text: '已复制到剪贴板');
-  }
 
-  void _resell() {
-    BotToast.showText(text: '功能开发中');
-  }
 
   void _confirmOrder() async {
     BotToast.showLoading();
     try {
       await ApiProvider.confirmOrder(widget.orderNo);
-      BotToast.showText(text: '发券成功');
+      BotToast.showText(text: '发货成功');
       _loadOrderDetail();
     } catch (e) {
       BotToast.showText(text: '操作失败');
@@ -238,58 +229,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _buildBuyerCompleted() {
-    return Column(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.bgSecondary,
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            children: [
-              const Text('券码信息', style: TextStyle(fontSize: 16)),
-              SizedBox(height: 12.h),
-              Container(
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: AppTheme.bgTertiary,
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      _orderDetail!['couponCode'] ?? '',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.copy, size: 20),
-                      onPressed: _copyCouponCode,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 20.h),
-        SizedBox(
-          width: double.infinity,
-          height: 52.h,
-          child: ElevatedButton(
-            onPressed: _resell,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryBlue,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-            ),
-            child: const Text('一键售卖', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ),
-        ),
-      ],
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.bgSecondary,
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      padding: EdgeInsets.all(16.w),
+      child: Column(
+        children: [
+          const Text('交易完成', style: TextStyle(fontSize: 16, color: AppTheme.success, fontWeight: FontWeight.bold)),
+          SizedBox(height: 12.h),
+          Text('感谢您的购买！', style: TextStyle(color: AppTheme.textSecondary)),
+        ],
+      ),
     );
   }
 
@@ -333,7 +285,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 borderRadius: BorderRadius.circular(12.r),
               ),
             ),
-            child: const Text('确认发放', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            child: const Text('确认发货', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
         ),
       ],
@@ -399,6 +351,61 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               Text(
                                 _getStatusText(_orderDetail!['status']),
                                 style: TextStyle(color: _getStatusColor(_orderDetail!['status'])),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.bgSecondary,
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          padding: EdgeInsets.all(16.w),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('商品信息', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              SizedBox(height: 12.h),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (_orderDetail!['productImageURL'] != null && _orderDetail!['productImageURL'].isNotEmpty)
+                                    Container(
+                                      width: 80.w,
+                                      height: 80.h,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(8.r),
+                                        image: DecorationImage(
+                                          image: NetworkImage(
+                                            _orderDetail!['productImageURL'].startsWith('http')
+                                                ? _orderDetail!['productImageURL']
+                                                : '$baseUrl${_orderDetail!['productImageURL']}',
+                                          ),
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _orderDetail!['productTitle'] ?? '',
+                                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                        ),
+                                        SizedBox(height: 8.h),
+                                        Text(
+                                          _orderDetail!['productDescription'] ?? '',
+                                          style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

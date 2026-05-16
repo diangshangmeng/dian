@@ -19,10 +19,12 @@ class _HomeScreenState extends State<HomeScreen> {
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);
 
-  List<Map<String, dynamic>> _listings = [];
+  List<Map<String, dynamic>> _products = [];
   bool _isLoading = true;
   String _userCity = '';
-  bool _isAdmin = false;
+  int _currentPage = 1;
+  int _total = 0;
+  bool _hasMore = true;
 
   @override
   void initState() {
@@ -30,21 +32,37 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadData();
   }
 
-  void _loadData() async {
+  Future<void> _loadData({bool refresh = false}) async {
+    if (refresh) {
+      _currentPage = 1;
+      _hasMore = true;
+    }
+
+    if (!_hasMore && !refresh) return;
+
     try {
       var userInfo = StorageUtil.getUserInfo();
       if (userInfo != null) {
         setState(() {
           _userCity = userInfo['city'] ?? '';
-          _isAdmin = userInfo['role'] == 'admin' || userInfo['isAdmin'] == true;
         });
       }
 
-      var response = await ApiProvider.getListingList();
+      var response = await ApiProvider.getProductList(
+        page: _currentPage,
+        pageSize: 20,
+      );
       var data = response.data['data'];
 
       setState(() {
-        _listings = List<Map<String, dynamic>>.from(data['list'] ?? []);
+        if (refresh) {
+          _products = List<Map<String, dynamic>>.from(data['list'] ?? []);
+        } else {
+          _products.addAll(List<Map<String, dynamic>>.from(data['list'] ?? []));
+        }
+        _total = data['total'] ?? 0;
+        _hasMore = _products.length < _total;
+        _currentPage++;
         _isLoading = false;
       });
     } catch (e) {
@@ -56,102 +74,55 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onRefresh() async {
-    try {
-      var response = await ApiProvider.getListingList();
-      var data = response.data['data'];
-      setState(() {
-        _listings = List<Map<String, dynamic>>.from(data['list'] ?? []);
-      });
-      _refreshController.refreshCompleted();
-    } catch (e) {
-      _refreshController.refreshFailed();
+    await _loadData(refresh: true);
+    _refreshController.refreshCompleted();
+  }
+
+  void _onLoading() async {
+    if (_hasMore) {
+      await _loadData();
+    }
+    _refreshController.loadComplete();
+  }
+
+  void _goToProductDetail(String productId) {
+    context.push('/product/detail?id=$productId');
+  }
+
+  String _formatPrice(int price) {
+    return '¥${(price / 100).toStringAsFixed(2)}';
+  }
+
+  String _getDisplayImageUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    const baseUrl = 'http://192.168.1.15:8080';
+    return url.startsWith('http') ? url : '$baseUrl$url';
+  }
+
+  String _getStatusText(int status) {
+    switch (status) {
+      case 0:
+        return '可售卖';
+      case 1:
+        return '已挂单';
+      case 2:
+        return '交易中';
+      default:
+        return '';
     }
   }
 
-  void _goToCouponDetail(String listingId) {
-    context.push('/coupon/detail?id=$listingId');
-  }
-
-  String _formatTime(String timeStr) {
-    if (timeStr.isEmpty) return '';
-    DateTime date = DateTime.parse(timeStr);
-    DateTime now = DateTime.now();
-    Duration diff = now.difference(date);
-    if (diff.inMinutes < 1) {
-      return '刚刚发布';
-    } else if (diff.inMinutes < 60) {
-      return '${diff.inMinutes}分钟前';
-    } else if (diff.inHours < 24) {
-      return '${diff.inHours}小时前';
-    } else if (diff.inDays < 7) {
-      return '${diff.inDays}天前';
-    } else {
-      return '${date.month}-${date.day}';
+  Color _getStatusColor(int status) {
+    switch (status) {
+      case 0:
+        return Colors.green;
+      case 1:
+        return Colors.orange;
+      case 2:
+        return Colors.blue;
+      default:
+        return Colors.grey;
     }
-  }
-
-  void _showCityPicker() {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) {
-        return Container(
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '选择城市',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 16.h),
-              Wrap(
-                spacing: 8.w,
-                runSpacing: 8.h,
-                children: [
-                  '昆明市',
-                  '北京市',
-                  '上海市',
-                  '广州市',
-                  '深圳市',
-                ].map((city) {
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _userCity = city;
-                      });
-                      Navigator.pop(context);
-                    },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16.w,
-                        vertical: 8.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _userCity == city
-                            ? AppTheme.primaryBlue
-                            : Colors.grey[200],
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
-                        city,
-                        style: TextStyle(
-                          color:
-                              _userCity == city ? Colors.white : Colors.black,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              SizedBox(height: 16.h),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   @override
@@ -179,31 +150,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   '${_userCity.isEmpty ? '昆明市' : _userCity}交易区',
                   style: const TextStyle(fontSize: 14),
                 ),
-                GestureDetector(
-                  onTap: _isAdmin ? _showCityPicker : null,
-                  child: Container(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-                    decoration: BoxDecoration(
-                      color: _isAdmin ? AppTheme.primaryBlue : Colors.grey,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
         ],
       ),
       body: SafeArea(
-        child: _isLoading
+        child: _isLoading && _products.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : SmartRefresher(
                 controller: _refreshController,
                 onRefresh: _onRefresh,
-                child: _listings.isEmpty
+                onLoading: _onLoading,
+                enablePullUp: _hasMore,
+                child: _products.isEmpty
                     ? const Center(
-                        child: Text('暂无挂单',
+                        child: Text('暂无商品',
                             style: TextStyle(color: AppTheme.textTertiary)),
                       )
                     : GridView.builder(
@@ -212,16 +174,23 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisCount: 2,
                           crossAxisSpacing: 12.w,
                           mainAxisSpacing: 12.h,
-                          childAspectRatio: 0.85,
+                          childAspectRatio: 0.75,
                         ),
-                        itemCount: _listings.length,
+                        itemCount: _products.length,
                         itemBuilder: (context, index) {
-                          var item = _listings[index];
+                          var item = _products[index];
+                          String displayImageUrl = _getDisplayImageUrl(item['DisplayImageURL']);
+                          int status = item['Status'] ?? 0;
+                          
                           return GestureDetector(
-                            onTap: () =>
-                                _goToCouponDetail(item['id'].toString()),
+                            onTap: () {
+                              if (status == 0) {
+                                _goToProductDetail(item['ID'].toString());
+                              } else {
+                                BotToast.showText(text: '该商品当前不可购买');
+                              }
+                            },
                             child: Container(
-                              padding: EdgeInsets.all(16.w),
                               decoration: BoxDecoration(
                                 color: AppTheme.bgSecondary,
                                 borderRadius: BorderRadius.circular(16.r),
@@ -236,28 +205,97 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    '¥${item['originalPrice']}',
-                                    style: const TextStyle(
-                                      fontSize: 28,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.error,
+                                  Expanded(
+                                    flex: 3,
+                                    child: Container(
+                                      width: double.infinity,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade200,
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: Radius.circular(16.r),
+                                          topRight: Radius.circular(16.r),
+                                        ),
+                                      ),
+                                      child: Stack(
+                                        children: [
+                                          displayImageUrl.isNotEmpty
+                                              ? ClipRRect(
+                                                  borderRadius: BorderRadius.only(
+                                                    topLeft: Radius.circular(16.r),
+                                                    topRight: Radius.circular(16.r),
+                                                  ),
+                                                  child: Image.network(
+                                                    displayImageUrl,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (context, error, stackTrace) {
+                                                      return Center(
+                                                        child: Icon(
+                                                          Icons.image,
+                                                          size: 40.sp,
+                                                          color: Colors.grey,
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                )
+                                              : Center(
+                                                  child: Icon(
+                                                    Icons.image,
+                                                    size: 40.sp,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                          Positioned(
+                                            top: 8.w,
+                                            right: 8.w,
+                                            child: Container(
+                                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                                              decoration: BoxDecoration(
+                                                color: _getStatusColor(status),
+                                                borderRadius: BorderRadius.circular(12.r),
+                                              ),
+                                              child: Text(
+                                                _getStatusText(status),
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12.sp,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                    '售价: ¥${item['sellingPrice']}',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                    _formatTime(item['createdAt'] ?? ''),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppTheme.textTertiary,
+                                  Expanded(
+                                    flex: 2,
+                                    child: Padding(
+                                      padding: EdgeInsets.all(12.w),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            item['Title'] ?? '',
+                                            style: TextStyle(
+                                              fontSize: 14.sp,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          Text(
+                                            _formatPrice(item['Price'] ?? 0),
+                                            style: TextStyle(
+                                              fontSize: 18.sp,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppTheme.error,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -277,7 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.card_giftcard, size: 24),
-            label: '券包',
+            label: '商品',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.shopping_cart, size: 24),
@@ -298,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
               context.go('/home');
               break;
             case 1:
-              context.go('/coupon/list');
+              context.go('/product/list');
               break;
             case 2:
               context.go('/orders');

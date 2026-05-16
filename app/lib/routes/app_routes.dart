@@ -6,8 +6,6 @@ import '../screens/register_screen.dart';
 import '../screens/auth_screen.dart';
 import '../screens/auth_pending_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/coupon_add_screen.dart';
-import '../screens/coupon_list_screen.dart';
 import '../screens/coupon_detail_screen.dart';
 import '../screens/order_create_screen.dart';
 import '../screens/order_detail_screen.dart';
@@ -15,6 +13,8 @@ import '../screens/order_buy_list_screen.dart';
 import '../screens/order_sell_list_screen.dart';
 import '../screens/orders_screen.dart';
 import '../screens/user_profile_screen.dart';
+import '../screens/product_add_screen.dart';
+import '../screens/product_list_screen.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -45,15 +45,13 @@ class AppRoutes {
         builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
-        path: '/coupon/add',
-        builder: (context, state) => const CouponAddScreen(),
-      ),
-      GoRoute(
-        path: '/coupon/list',
-        builder: (context, state) => const CouponListScreen(),
-      ),
-      GoRoute(
         path: '/coupon/detail',
+        builder: (context, state) => CouponDetailScreen(
+          id: state.uri.queryParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/product/detail',
         builder: (context, state) => CouponDetailScreen(
           id: state.uri.queryParameters['id'] ?? '',
         ),
@@ -61,7 +59,7 @@ class AppRoutes {
       GoRoute(
         path: '/order/create',
         builder: (context, state) => OrderCreateScreen(
-          listingId: state.uri.queryParameters['listingId'] ?? '',
+          productId: state.uri.queryParameters['productId'] ?? '',
         ),
       ),
       GoRoute(
@@ -85,6 +83,14 @@ class AppRoutes {
       GoRoute(
         path: '/user/profile',
         builder: (context, state) => const UserProfileScreen(),
+      ),
+      GoRoute(
+        path: '/product/add',
+        builder: (context, state) => const ProductAddScreen(),
+      ),
+      GoRoute(
+        path: '/product/list',
+        builder: (context, state) => const ProductListScreen(),
       ),
     ],
   );

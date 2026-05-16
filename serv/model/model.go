@@ -1,6 +1,8 @@
 package model
 
 import (
+	"time"
+
 	"github.com/jinzhu/gorm"
 	"voucher-platform/config"
 )
@@ -64,6 +66,43 @@ type Admin struct {
 	Password string `gorm:"not null"`
 }
 
+type ProductImage struct {
+	gorm.Model
+	Path     string
+	Name     string
+	FileName string
+	Tags     string
+	IsUsed   bool  `gorm:"default:false"`
+	AdminID  uint
+	Size     int64
+}
+
+type PaymentCodeImage struct {
+	gorm.Model
+	Path        string
+	CompanyName string
+	FileName    string
+	AdminID     uint
+	Size        int64
+}
+
+type Product struct {
+	gorm.Model
+	Title          string
+	Description    string
+	Price          int64
+	DisplayImageID uint
+	PaymentImageID uint
+	OwnerID        uint
+	OwnerPhone     string
+	DisplayImageURL string `gorm:"size:2048"`
+	PaymentImageURL string `gorm:"size:2048"`
+	Status         int `gorm:"default:0"`
+	OrderTime      *time.Time
+	PayTime        *time.Time
+	LockReason     string
+}
+
 func AutoMigrate() error {
 	err := config.DB.AutoMigrate(
 		&User{},
@@ -72,6 +111,9 @@ func AutoMigrate() error {
 		&Listing{},
 		&Order{},
 		&Admin{},
+		&ProductImage{},
+		&PaymentCodeImage{},
+		&Product{},
 	).Error
 	if err != nil {
 		return err

@@ -45,11 +45,11 @@ func main() {
 	r := gin.Default()
 
 	r.Use(middleware.CORSMiddleware())
-	r.Use(middleware.RateLimitMiddleware(30, 60))
 
 	r.Static("/uploads", "./uploads")
 
 	auth := r.Group("/api/auth")
+	auth.Use(middleware.RateLimitMiddleware(30, 60))
 	{
 		auth.POST("/send-code", controller.SendCode)
 		auth.POST("/register", controller.Register)
@@ -57,15 +57,17 @@ func main() {
 	}
 
 	upload := r.Group("/api/upload")
+	upload.Use(middleware.RateLimitMiddleware(30, 60))
 	{
 		upload.POST("/image", controller.UploadImage)
 		upload.POST("/auth-image", middleware.JWTMiddleware(), middleware.UserStatusCheckMiddleware(), controller.UploadAuthImage)
 		upload.POST("/order-image", middleware.JWTMiddleware(), middleware.UserStatusCheckMiddleware(), controller.UploadOrderImage)
 	}
 
-	r.POST("/api/admin/login", controller.AdminLogin)
+	r.POST("/api/admin/login", middleware.AdminLoginRateLimit(), controller.AdminLogin)
 
 	admin := r.Group("/api/admin")
+	admin.Use(middleware.AdminRateLimit())
 	admin.Use(middleware.AdminJWTMiddleware())
 	{
 		admin.GET("/user/pending", controller.GetPendingUsers)
@@ -77,9 +79,39 @@ func main() {
 		admin.POST("/order/cancel", controller.AdminCancelOrder)
 		admin.GET("/coupon/list", controller.GetCouponList)
 		admin.GET("/coupon/detail", controller.GetCouponDetail)
+		
+		productImage := admin.Group("/product-image")
+		{
+			productImage.POST("/batch-upload", controller.BatchUploadProductImages)
+			productImage.GET("/list", controller.GetProductImageList)
+			productImage.GET("/detail/:id", controller.GetProductImageDetail)
+			productImage.PUT("/update/:id", controller.UpdateProductImage)
+			productImage.PUT("/mark-used/:id", controller.MarkProductImageAsUsed)
+			productImage.DELETE("/delete/:id", controller.DeleteProductImage)
+			productImage.POST("/batch-delete", controller.BatchDeleteProductImages)
+		}
+
+		product := admin.Group("/product")
+		{
+			product.POST("", controller.CreateProduct)
+			product.GET("/list", controller.GetProductList)
+			product.GET("/:id", controller.GetProductDetail)
+			product.PUT("/:id", controller.UpdateProduct)
+			product.DELETE("/:id", controller.DeleteProduct)
+		}
+
+		paymentCodeImage := admin.Group("/payment-code-image")
+		{
+			paymentCodeImage.POST("", controller.UploadPaymentCodeImage)
+			paymentCodeImage.GET("/list", controller.GetPaymentCodeImageList)
+			paymentCodeImage.GET("/:id", controller.GetPaymentCodeImageDetail)
+			paymentCodeImage.PUT("/:id", controller.UpdatePaymentCodeImage)
+			paymentCodeImage.DELETE("/:id", controller.DeletePaymentCodeImage)
+		}
 	}
 
 	user := r.Group("/api/user")
+	user.Use(middleware.RateLimitMiddleware(30, 60))
 	user.Use(middleware.JWTMiddleware())
 	user.Use(middleware.UserStatusCheckMiddleware())
 	{
@@ -87,7 +119,22 @@ func main() {
 		user.GET("/auth/status", controller.GetAuthStatus)
 	}
 
+	app := r.Group("/api/app")
+	app.Use(middleware.RateLimitMiddleware(30, 60))
+	app.Use(middleware.JWTMiddleware())
+	app.Use(middleware.UserStatusCheckMiddleware())
+	{
+		app.GET("/product/list", controller.GetAppProductList)
+		app.GET("/product/:id", controller.GetAppProductDetail)
+		app.POST("/order/place", controller.PlaceOrder)
+		app.POST("/order/pay", controller.CompletePayment)
+		app.POST("/order/confirm", controller.ConfirmProduct)
+		app.POST("/order/cancel", controller.CancelProduct)
+		app.GET("/order/status", controller.GetOrderStatus)
+	}
+
 	coupon := r.Group("/api/coupon")
+	coupon.Use(middleware.RateLimitMiddleware(30, 60))
 	coupon.Use(middleware.JWTMiddleware())
 	coupon.Use(middleware.UserStatusCheckMiddleware())
 	{
@@ -96,6 +143,7 @@ func main() {
 	}
 
 	listing := r.Group("/api/listing")
+	listing.Use(middleware.RateLimitMiddleware(30, 60))
 	listing.Use(middleware.JWTMiddleware())
 	listing.Use(middleware.UserStatusCheckMiddleware())
 	{
@@ -105,6 +153,7 @@ func main() {
 	}
 
 	order := r.Group("/api/order")
+	order.Use(middleware.RateLimitMiddleware(30, 60))
 	order.Use(middleware.JWTMiddleware())
 	order.Use(middleware.UserStatusCheckMiddleware())
 	{

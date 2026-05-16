@@ -58,6 +58,14 @@ var (
 			MaxRequests:   30,
 			WindowSeconds: 60,
 		},
+		"admin": {
+			MaxRequests:   300,
+			WindowSeconds: 60,
+		},
+		"admin_login": {
+			MaxRequests:   10,
+			WindowSeconds: 60,
+		},
 		"default": {
 			MaxRequests:   30,
 			WindowSeconds: 60,
@@ -156,6 +164,14 @@ func OrderRateLimit() gin.HandlerFunc {
 
 func UploadRateLimit() gin.HandlerFunc {
 	return RateLimitWithOperation("upload", 30, 60)
+}
+
+func AdminRateLimit() gin.HandlerFunc {
+	return RateLimitWithOperation("admin", 300, 60)
+}
+
+func AdminLoginRateLimit() gin.HandlerFunc {
+	return RateLimitWithOperation("admin_login", 10, 60)
 }
 
 func CleanExpiredVisitors() {

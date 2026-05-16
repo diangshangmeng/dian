@@ -108,7 +108,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     BotToast.showLoading();
     try {
       await ApiProvider.confirmOrder(orderNo);
-      BotToast.showText(text: '发券成功');
+      BotToast.showText(text: '发货成功');
       _loadOrders();
     } catch (e) {
       BotToast.showText(text: '操作失败');
@@ -213,19 +213,73 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       ),
                                       SizedBox(height: 12.h),
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text(
-                                            '¥${item['sellingPrice']}',
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppTheme.primaryBlue,
+                                          Container(
+                                            width: 70.w,
+                                            height: 70.h,
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(8.r),
+                                              color: const Color(0xFFE0E0E0),
+                                            ),
+                                            child: ClipRRect(
+                                              borderRadius: BorderRadius.circular(8.r),
+                                              child: item['productImage'] != null && item['productImage'].isNotEmpty
+                                                  ? Image.network(
+                                                      item['productImage'],
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (context, error, stackTrace) {
+                                                        return const Icon(Icons.image, color: Color(0xFF999999));
+                                                      },
+                                                    )
+                                                  : const Icon(Icons.image, color: Color(0xFF999999)),
                                             ),
                                           ),
-                                          Text(
-                                            _formatTime(item['createdAt'] ?? ''),
-                                            style: const TextStyle(fontSize: 12, color: AppTheme.textTertiary),
+                                          SizedBox(width: 12.w),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  item['productTitle'] ?? '',
+                                                  style: const TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                SizedBox(height: 8.h),
+                                                Row(
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          '原价: ¥${(item['originalPrice'] ?? 0) / 100}',
+                                                          style: TextStyle(
+                                                            fontSize: 12,
+                                                            color: AppTheme.textTertiary,
+                                                            decoration: TextDecoration.lineThrough,
+                                                          ),
+                                                        ),
+                                                        SizedBox(height: 4.h),
+                                                        Text(
+                                                          '¥${(item['sellingPrice'] ?? 0) / 100}',
+                                                          style: const TextStyle(
+                                                            fontSize: 18,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: AppTheme.primaryBlue,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    Text(
+                                                      _formatTime(item['createdAt'] ?? ''),
+                                                      style: const TextStyle(fontSize: 12, color: AppTheme.textTertiary),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -247,7 +301,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                     borderRadius: BorderRadius.circular(6.r),
                                                   ),
                                                 ),
-                                                child: const Text('确认发放', style: TextStyle(color: Colors.white)),
+                                                child: const Text('确认发货', style: TextStyle(color: Colors.white)),
                                               ),
                                             ],
                                           ),
@@ -271,7 +325,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.card_giftcard, size: 24),
-            label: '券包',
+            label: '商品',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.shopping_cart, size: 24),
@@ -292,7 +346,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               context.go('/home');
               break;
             case 1:
-              context.go('/coupon/list');
+              context.go('/product/list');
               break;
             case 2:
               context.go('/orders');

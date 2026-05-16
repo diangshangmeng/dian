@@ -173,9 +173,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      title: const Text('我的券包'),
+                      title: const Text('我的商品'),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () => context.push('/coupon/list'),
+                      onTap: () => context.push('/product/list'),
                     ),
                   ],
                 ),
@@ -208,7 +208,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.card_giftcard, size: 24),
-            label: '券包',
+            label: '商品',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.shopping_cart, size: 24),
@@ -229,7 +229,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               context.go('/home');
               break;
             case 1:
-              context.go('/coupon/list');
+              context.go('/product/list');
               break;
             case 2:
               context.go('/orders');

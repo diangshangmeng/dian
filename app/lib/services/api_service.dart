@@ -120,8 +120,15 @@ class ApiService {
     return await _dio.post('/api/user/auth/submit', data: data);
   }
 
-  Future<Response> getListingList() async {
-    return await _dio.get('/api/listing/list');
+  Future<Response> getProductList({int page = 1, int pageSize = 20}) async {
+    return await _dio.get(
+      '/api/app/product/list',
+      queryParameters: {'page': page, 'page_size': pageSize},
+    );
+  }
+
+  Future<Response> getProductDetail(int id) async {
+    return await _dio.get('/api/app/product/$id');
   }
 
   Future<Response> addCoupon(Map<String, dynamic> data) async {
@@ -182,5 +189,17 @@ class ApiService {
       'order_no': orderNo,
     });
     return await _dio.post('/api/upload/order-image', data: formData);
+  }
+
+  Future<Response> addProduct(Map<String, dynamic> data) async {
+    return await _dio.post('/api/product/add', data: data);
+  }
+
+  Future<Response> getMyProducts() async {
+    return await _dio.get('/api/product/my-list');
+  }
+
+  Future<Response> createProductListing(Map<String, dynamic> data) async {
+    return await _dio.post('/api/product-listing/create', data: data);
   }
 }
