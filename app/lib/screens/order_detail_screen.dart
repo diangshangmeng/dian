@@ -21,7 +21,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Map<String, dynamic>? _orderDetail;
   bool _isLoading = true;
-  bool _isBuyer = true;
 
   @override
   void initState() {
@@ -49,13 +48,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String _getStatusText(int status) {
     switch (status) {
       case 0:
-        return '待付款';
+        return '未付款';
       case 1:
-        return _isBuyer ? '待确认' : '待审核';
+        return '已付款待确认';
       case 2:
-        return '已完成';
+        return '交易完成';
       case 3:
-        return '已取消';
+        return '交易取消';
+      case 4:
+        return '超时关闭';
       default:
         return '未知';
     }
@@ -70,6 +71,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       case 2:
         return AppTheme.success;
       case 3:
+      case 4:
         return AppTheme.textTertiary;
       default:
         return AppTheme.textTertiary;
@@ -106,79 +108,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-
-
-  void _confirmOrder() async {
-    BotToast.showLoading();
-    try {
-      await ApiProvider.confirmOrder(widget.orderNo);
-      BotToast.showText(text: '发货成功');
-      _loadOrderDetail();
-    } catch (e) {
-      BotToast.showText(text: '操作失败');
-    } finally {
-      BotToast.closeAllLoading();
-    }
-  }
-
-  Widget _buildWatermarkedImage(String imageUrl, String orderNo) {
-    String displayUrl = imageUrl;
-    if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
-      displayUrl = '$baseUrl$imageUrl';
-    }
-    final String timestamp = DateTime.now().toString().substring(0, 19);
-
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Image.network(
-          displayUrl,
-          width: double.infinity,
-          height: 300.h,
-          fit: BoxFit.contain,
-        ),
-        Container(
-          width: double.infinity,
-          height: 300.h,
-          color: Colors.black.withValues(alpha: 0.2),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  orderNo,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    shadows: const [
-                      Shadow(color: Colors.black, blurRadius: 4),
-                      Shadow(color: Colors.black, blurRadius: 4, offset: Offset(1, 1)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  timestamp,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    shadows: const [
-                      Shadow(color: Colors.black, blurRadius: 4),
-                      Shadow(color: Colors.black, blurRadius: 4, offset: Offset(1, 1)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildBuyerPendingPayment() {
+    String? expiredAt = _orderDetail!['expired_at'];
     return Column(
       children: [
         Container(
@@ -205,6 +136,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   fit: BoxFit.contain,
                 ),
               ),
+              if (expiredAt != null && expiredAt.isNotEmpty) ...[
+                SizedBox(height: 12.h),
+                Text(
+                  '请在 $expiredAt 前完成付款',
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                ),
+              ],
             ],
           ),
         ),
@@ -245,82 +183,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildSellerReviewing() {
-    return Column(
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.bgSecondary,
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-          padding: EdgeInsets.all(16.w),
-          child: Column(
-            children: [
-              const Text('买家付款凭证', style: TextStyle(fontSize: 16)),
-              SizedBox(height: 12.h),
-              _orderDetail!['paymentVoucher'] != null && _orderDetail!['paymentVoucher'].isNotEmpty
-                  ? _buildWatermarkedImage(_orderDetail!['paymentVoucher'], widget.orderNo)
-                  : Container(
-                      width: double.infinity,
-                      height: 200.h,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppTheme.borderColor),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: const Center(child: Text('暂无付款凭证')),
-                    ),
-            ],
-          ),
-        ),
-        SizedBox(height: 20.h),
-        SizedBox(
-          width: double.infinity,
-          height: 52.h,
-          child: ElevatedButton(
-            onPressed: _confirmOrder,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.success,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-            ),
-            child: const Text('确认发货', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildActionArea() {
     int status = _orderDetail!['status'] ?? 0;
 
-    if (_isBuyer) {
-      switch (status) {
-        case 0:
-          return _buildBuyerPendingPayment();
-        case 1:
-          return const Center(child: Text('等待卖家确认...', style: TextStyle(color: AppTheme.info)));
-        case 2:
-          return _buildBuyerCompleted();
-        case 3:
-          return const Center(child: Text('订单已取消', style: TextStyle(color: AppTheme.textTertiary)));
-        default:
-          return const Center(child: Text('未知状态'));
-      }
-    } else {
-      switch (status) {
-        case 0:
-          return const Center(child: Text('等待买家付款...', style: TextStyle(color: AppTheme.warning)));
-        case 1:
-          return _buildSellerReviewing();
-        case 2:
-          return const Center(child: Text('交易已完成', style: TextStyle(color: AppTheme.success)));
-        case 3:
-          return const Center(child: Text('订单已取消', style: TextStyle(color: AppTheme.textTertiary)));
-        default:
-          return const Center(child: Text('未知状态'));
-      }
+    switch (status) {
+      case 0:
+        return _buildBuyerPendingPayment();
+      case 1:
+        return const Center(child: Text('等待卖家确认...', style: TextStyle(color: AppTheme.info)));
+      case 2:
+        return _buildBuyerCompleted();
+      case 3:
+        return const Center(child: Text('订单已取消', style: TextStyle(color: AppTheme.textTertiary)));
+      case 4:
+        return const Center(child: Text('订单已超时关闭', style: TextStyle(color: AppTheme.textTertiary)));
+      default:
+        return const Center(child: Text('未知状态'));
     }
   }
 
@@ -347,7 +225,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('订单号: ${_orderDetail!['orderNo']}'),
+                              Text('订单号: ${_orderDetail!['order_no']}'),
                               Text(
                                 _getStatusText(_orderDetail!['status']),
                                 style: TextStyle(color: _getStatusColor(_orderDetail!['status'])),
@@ -370,7 +248,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (_orderDetail!['productImageURL'] != null && _orderDetail!['productImageURL'].isNotEmpty)
+                                  if (_orderDetail!['product_image_url'] != null && _orderDetail!['product_image_url'].isNotEmpty)
                                     Container(
                                       width: 80.w,
                                       height: 80.h,
@@ -378,9 +256,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         borderRadius: BorderRadius.circular(8.r),
                                         image: DecorationImage(
                                           image: NetworkImage(
-                                            _orderDetail!['productImageURL'].startsWith('http')
-                                                ? _orderDetail!['productImageURL']
-                                                : '$baseUrl${_orderDetail!['productImageURL']}',
+                                            _orderDetail!['product_image_url'].startsWith('http')
+                                                ? _orderDetail!['product_image_url']
+                                                : '$baseUrl${_orderDetail!['product_image_url']}',
                                           ),
                                           fit: BoxFit.cover,
                                         ),
@@ -392,12 +270,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          _orderDetail!['productTitle'] ?? '',
+                                          _orderDetail!['product_title'] ?? '',
                                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                                         ),
                                         SizedBox(height: 8.h),
                                         Text(
-                                          _orderDetail!['productDescription'] ?? '',
+                                          _orderDetail!['product_description'] ?? '',
                                           style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
@@ -417,28 +295,46 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             borderRadius: BorderRadius.circular(12.r),
                           ),
                           padding: EdgeInsets.all(16.w),
-                          child: Column(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              const Text('订单金额'),
+                              Text(
+                                '¥${_orderDetail!['price']}',
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryBlue,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.bgSecondary,
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          padding: EdgeInsets.all(16.w),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('联系方式', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              SizedBox(height: 12.h),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('原价'),
-                                  Text('¥${_orderDetail!['originalPrice']}'),
+                                  Text('卖家电话', style: TextStyle(color: AppTheme.textSecondary)),
+                                  Text(_orderDetail!['seller_phone'] ?? ''),
                                 ],
                               ),
-                              SizedBox(height: 10.h),
+                              SizedBox(height: 8.h),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('售价'),
-                                  Text(
-                                    '¥${_orderDetail!['sellingPrice']}',
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.primaryBlue,
-                                    ),
-                                  ),
+                                  Text('买家电话', style: TextStyle(color: AppTheme.textSecondary)),
+                                  Text(_orderDetail!['buyer_phone'] ?? ''),
                                 ],
                               ),
                             ],

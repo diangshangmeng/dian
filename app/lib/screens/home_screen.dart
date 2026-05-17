@@ -102,9 +102,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String _getStatusText(int status) {
     switch (status) {
       case 0:
-        return '可售卖';
+        return '未上架';
       case 1:
-        return '已挂单';
+        return '可售卖';
       case 2:
         return '交易中';
       default:
@@ -115,11 +115,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Color _getStatusColor(int status) {
     switch (status) {
       case 0:
-        return Colors.green;
+        return Colors.grey;
       case 1:
-        return Colors.orange;
+        return Colors.green;
       case 2:
-        return Colors.blue;
+        return Colors.orange;
       default:
         return Colors.grey;
     }
@@ -174,127 +174,136 @@ class _HomeScreenState extends State<HomeScreen> {
                           crossAxisCount: 2,
                           crossAxisSpacing: 12.w,
                           mainAxisSpacing: 12.h,
-                          childAspectRatio: 0.75,
+                          childAspectRatio: 0.65,
                         ),
                         itemCount: _products.length,
                         itemBuilder: (context, index) {
                           var item = _products[index];
-                          String displayImageUrl = _getDisplayImageUrl(item['DisplayImageURL']);
+                          String displayImageUrl =
+                              _getDisplayImageUrl(item['DisplayImageURL']);
                           int status = item['Status'] ?? 0;
-                          
+
                           return GestureDetector(
                             onTap: () {
-                              if (status == 0) {
+                              if (status == 1) {
                                 _goToProductDetail(item['ID'].toString());
                               } else {
                                 BotToast.showText(text: '该商品当前不可购买');
                               }
                             },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppTheme.bgSecondary,
-                                borderRadius: BorderRadius.circular(16.r),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black12,
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16.r),
+                              child: Stack(
+                                fit: StackFit.expand,
                                 children: [
-                                  Expanded(
-                                    flex: 3,
-                                    child: Container(
-                                      width: double.infinity,
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade200,
-                                        borderRadius: BorderRadius.only(
-                                          topLeft: Radius.circular(16.r),
-                                          topRight: Radius.circular(16.r),
-                                        ),
-                                      ),
-                                      child: Stack(
-                                        children: [
-                                          displayImageUrl.isNotEmpty
-                                              ? ClipRRect(
-                                                  borderRadius: BorderRadius.only(
-                                                    topLeft: Radius.circular(16.r),
-                                                    topRight: Radius.circular(16.r),
-                                                  ),
-                                                  child: Image.network(
-                                                    displayImageUrl,
-                                                    fit: BoxFit.cover,
-                                                    errorBuilder: (context, error, stackTrace) {
-                                                      return Center(
-                                                        child: Icon(
-                                                          Icons.image,
-                                                          size: 40.sp,
-                                                          color: Colors.grey,
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
-                                                )
-                                              : Center(
-                                                  child: Icon(
-                                                    Icons.image,
-                                                    size: 40.sp,
-                                                    color: Colors.grey,
-                                                  ),
-                                                ),
-                                          Positioned(
-                                            top: 8.w,
-                                            right: 8.w,
-                                            child: Container(
-                                              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                                              decoration: BoxDecoration(
-                                                color: _getStatusColor(status),
-                                                borderRadius: BorderRadius.circular(12.r),
-                                              ),
-                                              child: Text(
-                                                _getStatusText(status),
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12.sp,
-                                                  fontWeight: FontWeight.w500,
+                                  displayImageUrl.isNotEmpty
+                                      ? Image.network(
+                                          displayImageUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                            return Container(
+                                              color: Colors.grey.shade200,
+                                              child: Center(
+                                                child: Icon(
+                                                  Icons.image,
+                                                  size: 40.sp,
+                                                  color: Colors.grey,
                                                 ),
                                               ),
+                                            );
+                                          },
+                                        )
+                                      : Container(
+                                          color: Colors.grey.shade200,
+                                          child: Center(
+                                            child: Icon(
+                                              Icons.image,
+                                              size: 40.sp,
+                                              color: Colors.grey,
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                  Positioned(
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Container(
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black.withValues(alpha: 0.7),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  Expanded(
-                                    flex: 2,
-                                    child: Padding(
+                                  Positioned(
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Colors.black.withValues(alpha: 0.6),
+                                          ],
+                                        ),
+                                      ),
                                       padding: EdgeInsets.all(12.w),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
                                             item['Title'] ?? '',
                                             style: TextStyle(
                                               fontSize: 14.sp,
                                               fontWeight: FontWeight.w600,
-                                              color: AppTheme.textPrimary,
+                                              color: Colors.white,
                                             ),
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                           ),
+                                          SizedBox(height: 4.h),
                                           Text(
                                             _formatPrice(item['Price'] ?? 0),
                                             style: TextStyle(
                                               fontSize: 18.sp,
                                               fontWeight: FontWeight.bold,
-                                              color: AppTheme.error,
+                                              color: Colors.white,
                                             ),
                                           ),
                                         ],
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 8.w,
+                                    right: 8.w,
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 8.w, vertical: 4.h),
+                                      decoration: BoxDecoration(
+                                        color: _getStatusColor(status),
+                                        borderRadius:
+                                            BorderRadius.circular(12.r),
+                                      ),
+                                      child: Text(
+                                        _getStatusText(status),
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
                                     ),
                                   ),

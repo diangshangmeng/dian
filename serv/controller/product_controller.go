@@ -15,13 +15,13 @@ func CreateProduct(c *gin.Context) {
 	adminPhone := c.MustGet("adminPhone").(string)
 
 	var req struct {
-		Title            string `json:"title" binding:"required"`
-		Description      string `json:"description"`
-		Price            int64  `json:"price" binding:"required"`
-		DisplayImageID    uint   `json:"display_image_id"`
-		PaymentImageID    uint   `json:"payment_image_id"`
-		DisplayImageURL   string `json:"display_image_url"`
-		PaymentImageURL   string `json:"payment_image_url"`
+		Title           string `json:"title" binding:"required"`
+		Description     string `json:"description"`
+		Price           int64  `json:"price" binding:"required"`
+		DisplayImageID  uint   `json:"display_image_id"`
+		PaymentImageID  uint   `json:"payment_image_id"`
+		DisplayImageURL string `json:"display_image_url"`
+		PaymentImageURL string `json:"payment_image_url"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -30,13 +30,13 @@ func CreateProduct(c *gin.Context) {
 	}
 
 	product := &model.Product{
-		Title:            req.Title,
-		Description:      req.Description,
-		Price:            req.Price,
-		DisplayImageID:    req.DisplayImageID,
-		PaymentImageID:    req.PaymentImageID,
-		DisplayImageURL:   req.DisplayImageURL,
-		PaymentImageURL:   req.PaymentImageURL,
+		Title:           req.Title,
+		Description:     req.Description,
+		Price:           req.Price,
+		DisplayImageID:  req.DisplayImageID,
+		PaymentImageID:  req.PaymentImageID,
+		DisplayImageURL: req.DisplayImageURL,
+		PaymentImageURL: req.PaymentImageURL,
 	}
 
 	if err := service.CreateProduct(product, uint(adminID), adminPhone); err != nil {
@@ -49,7 +49,7 @@ func CreateProduct(c *gin.Context) {
 
 func GetProductList(c *gin.Context) {
 	page := 1
-	pageSize := 20
+	pageSize := 1000
 
 	if p := c.Query("page"); p != "" {
 		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
@@ -64,6 +64,37 @@ func GetProductList(c *gin.Context) {
 	}
 
 	list, total, err := service.GetProductList(page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	result := gin.H{
+		"list":      list,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
+}
+func GetProductListForDashboard(c *gin.Context) {
+	page := 1
+	pageSize := 1000
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	list, total, err := service.GetProductListForDashboard(page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
@@ -115,13 +146,13 @@ func UpdateProduct(c *gin.Context) {
 	}
 
 	var req struct {
-		Title            string `json:"title"`
-		Description      string `json:"description"`
-		Price            int64  `json:"price"`
-		DisplayImageID    uint   `json:"display_image_id"`
-		PaymentImageID    uint   `json:"payment_image_id"`
-		DisplayImageURL   string `json:"display_image_url"`
-		PaymentImageURL   string `json:"payment_image_url"`
+		Title           string `json:"title"`
+		Description     string `json:"description"`
+		Price           int64  `json:"price"`
+		DisplayImageID  uint   `json:"display_image_id"`
+		PaymentImageID  uint   `json:"payment_image_id"`
+		DisplayImageURL string `json:"display_image_url"`
+		PaymentImageURL string `json:"payment_image_url"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -190,7 +221,7 @@ func DeleteProduct(c *gin.Context) {
 
 func GetAppProductList(c *gin.Context) {
 	page := 1
-	pageSize := 20
+	pageSize := 1000
 
 	if p := c.Query("page"); p != "" {
 		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
@@ -230,6 +261,100 @@ func GetAppProductDetail(c *gin.Context) {
 	id, err := strconv.ParseUint(idStr, 10, 64)
 	if err != nil {
 		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}
+
+func PublishProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	if err := service.PublishProduct(id); err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}
+
+func UnpublishProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	var req struct {
+		Reason string `json:"reason"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	if req.Reason == "" {
+		req.Reason = "管理员下架"
+	}
+
+	if err := service.UnpublishProduct(id, req.Reason); err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, product)
+}
+
+func UnlockProduct(c *gin.Context) {
+	idStr := c.Param("id")
+	if idStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	if err := service.UnlockProduct(id); err != nil {
+		util.ResponseBizError(c, err)
 		return
 	}
 

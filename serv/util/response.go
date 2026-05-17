@@ -20,6 +20,14 @@ func ResponseSuccess(c *gin.Context, data interface{}) {
 	})
 }
 
+func ResponseSuccessWithMessage(c *gin.Context, data interface{}, message string) {
+	c.JSON(http.StatusOK, Response{
+		Code:    0,
+		Message: message,
+		Data:    data,
+	})
+}
+
 func ResponseError(c *gin.Context, code int, message string) {
 	c.JSON(code, Response{
 		Code:    code,

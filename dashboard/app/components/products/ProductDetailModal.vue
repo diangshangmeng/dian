@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Product, ProductImage } from '~/types'
-import { PRODUCT_STATUS_NOT_LISTED, PRODUCT_STATUS_WAITING_PAYMENT, PRODUCT_STATUS_LOCKED, PRODUCT_STATUS_WAITING_CONFIRMATION, PRODUCT_STATUS_LABELS } from '~/utils'
+import { PRODUCT_STATUS_NOT_LISTED, PRODUCT_STATUS_ON_SHELF, PRODUCT_STATUS_LOCKED, PRODUCT_STATUS_WAITING_CONFIRMATION, PRODUCT_STATUS_LABELS } from '~/utils'
 
 const props = withDefaults(defineProps<{
   open: boolean
@@ -16,7 +16,7 @@ const emit = defineEmits<{
   'deleted': []
 }>()
 
-const { getProductImageDetail, deleteProduct, unlockProduct, onShelfProduct, offShelfProduct } = useAdminApi()
+const { getProductImageDetail, deleteProduct, unlockProduct, publishProduct, unpublishProduct } = useAdminApi()
 const toast = useToast()
 const { handleError } = useErrorHandler()
 
@@ -163,7 +163,7 @@ async function handleUnlock() {
   }
 }
 
-async function handleOnShelf() {
+async function handlePublish() {
   if (!props.product) return
   
   if (!confirm('确定要上架这个商品吗？')) {
@@ -171,7 +171,7 @@ async function handleOnShelf() {
   }
   
   try {
-    await onShelfProduct(props.product.ID)
+    await publishProduct(props.product.ID)
     toast.add({
       title: '上架成功',
       description: '商品已上架',
@@ -184,7 +184,7 @@ async function handleOnShelf() {
   }
 }
 
-async function handleOffShelf() {
+async function handleUnpublish() {
   if (!props.product) return
   
   if (!confirm('确定要下架这个商品吗？')) {
@@ -192,7 +192,7 @@ async function handleOffShelf() {
   }
   
   try {
-    await offShelfProduct(props.product.ID)
+    await unpublishProduct(props.product.ID)
     toast.add({
       title: '下架成功',
       description: '商品已下架',
@@ -350,7 +350,7 @@ async function handleOffShelf() {
         <UButton
           v-if="product?.Status === PRODUCT_STATUS_NOT_LISTED"
           color="success"
-          @click="handleOnShelf"
+          @click="handlePublish"
         >
           上架
         </UButton>
@@ -362,9 +362,9 @@ async function handleOffShelf() {
           解锁
         </UButton>
         <UButton
-          v-if="isOwner && (product?.Status === PRODUCT_STATUS_WAITING_PAYMENT || product?.Status === PRODUCT_STATUS_WAITING_CONFIRMATION)"
+          v-if="isOwner && product?.Status === PRODUCT_STATUS_ON_SHELF"
           color="warning"
-          @click="handleOffShelf"
+          @click="handleUnpublish"
         >
           下架
         </UButton>

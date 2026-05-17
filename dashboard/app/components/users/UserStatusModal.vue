@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { User } from '~/types/user'
+import { USER_STATUS_BANNED } from '~/types/user'
 
 const props = defineProps<{
   open: boolean
@@ -12,18 +13,22 @@ const emit = defineEmits<{
   'confirm': [user: User]
 }>()
 
+const toast = useToast()
+const { banUser, unbanUser } = useAdminApi()
+const { handleError } = useErrorHandler()
+
 const isLoading = ref(false)
 
 const isDisable = computed(() => props.action === 'disable')
 
-const title = computed(() => isDisable.value ? '禁用商家' : '启用商家')
+const title = computed(() => isDisable.value ? '封禁用户' : '解封用户')
 
 const description = computed(() => {
   if (!props.user) return ''
   if (isDisable.value) {
-    return `确定要禁用商家 ${props.user.phone} 吗？禁用后该商家将无法登录系统。`
+    return `确定要封禁用户 ${props.user.phone} 吗？封禁后该用户将无法登录和使用APP。`
   }
-  return `确定要启用商家 ${props.user.phone} 吗？启用后该商家将恢复登录功能。`
+  return `确定要解封用户 ${props.user.phone} 吗？解封后该用户将恢复登录功能。`
 })
 
 async function handleConfirm() {
@@ -31,18 +36,26 @@ async function handleConfirm() {
 
   isLoading.value = true
   try {
-    await $fetch('/api/users', {
-      method: 'PATCH',
-      body: {
-        id: props.user.id,
-        action: 'toggleStatus'
-      }
-    })
-
+    if (isDisable.value) {
+      await banUser(props.user.id)
+      toast.add({
+        title: '封禁成功',
+        description: '用户已被封禁',
+        color: 'success'
+      })
+    } else {
+      await unbanUser(props.user.id)
+      toast.add({
+        title: '解封成功',
+        description: '用户已恢复',
+        color: 'success'
+      })
+    }
+    
     emit('confirm', props.user)
     emit('update:open', false)
   } catch (error) {
-    console.error('操作失败:', error)
+    handleError(error)
   } finally {
     isLoading.value = false
   }
@@ -65,18 +78,18 @@ watch(() => props.open, (newVal) => {
       <div class="flex gap-3 p-4 bg-muted/50 rounded-lg mb-4">
         <div class="flex-1">
           <div class="text-sm text-muted">
-            手机号
+            用户ID
           </div>
           <div class="font-medium">
-            {{ user?.phone }}
+            #{{ user?.id }}
           </div>
         </div>
         <div class="flex-1">
           <div class="text-sm text-muted">
-            所在地区
+            手机号
           </div>
-          <div class="font-medium">
-            {{ user?.region }}
+          <div class="font-mono font-medium">
+            {{ user?.phone }}
           </div>
         </div>
       </div>
@@ -98,7 +111,7 @@ watch(() => props.open, (newVal) => {
           :loading="isLoading"
           @click="handleConfirm"
         >
-          确认{{ isDisable ? '禁用' : '启用' }}
+          确认{{ isDisable ? '封禁' : '解封' }}
         </UButton>
       </div>
     </div>

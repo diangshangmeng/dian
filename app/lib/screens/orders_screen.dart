@@ -67,13 +67,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String _getStatusText(int status) {
     switch (status) {
       case 0:
-        return '待付款';
+        return '未付款';
       case 1:
-        return '待审核';
+        return '已付款待确认';
       case 2:
-        return '已完成';
+        return '交易完成';
       case 3:
-        return '已取消';
+        return '交易取消';
+      case 4:
+        return '超时关闭';
       default:
         return '未知';
     }
@@ -89,6 +91,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return AppTheme.success;
       case 3:
         return AppTheme.textTertiary;
+      case 4:
+        return AppTheme.textTertiary;
       default:
         return AppTheme.textTertiary;
     }
@@ -101,14 +105,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   void _goToDetail(String orderNo) {
-    context.push('/order/detail?orderNo=$orderNo');
+    context.push('/order/detail?order_no=$orderNo');
   }
 
   void _confirmOrder(String orderNo) async {
     BotToast.showLoading();
     try {
       await ApiProvider.confirmOrder(orderNo);
-      BotToast.showText(text: '发货成功');
+      BotToast.showText(text: '确认成功');
       _loadOrders();
     } catch (e) {
       BotToast.showText(text: '操作失败');
@@ -121,8 +125,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Row(
       children: [
         _buildTab(OrderTab.all, '全部'),
-        _buildTab(OrderTab.pending, '待付款'),
-        _buildTab(OrderTab.reviewing, '待审核'),
+        _buildTab(OrderTab.pending, '未付款'),
+        _buildTab(OrderTab.reviewing, '已付款'),
         _buildTab(OrderTab.completed, '已完成'),
       ],
     );
@@ -187,7 +191,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             itemBuilder: (context, index) {
                               var item = filteredOrders[index];
                               return GestureDetector(
-                                onTap: () => _goToDetail(item['orderNo']),
+                                onTap: () => _goToDetail(item['order_no'] ?? ''),
                                 child: Container(
                                   margin: EdgeInsets.only(bottom: 12.h),
                                   padding: EdgeInsets.all(16.w),
@@ -200,7 +204,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text(item['orderNo'], style: const TextStyle(fontSize: 14)),
+                                          Text(item['order_no'] ?? '', style: const TextStyle(fontSize: 14)),
                                           Text(
                                             _getStatusText(item['status'] ?? 0),
                                             style: TextStyle(
@@ -223,9 +227,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             ),
                                             child: ClipRRect(
                                               borderRadius: BorderRadius.circular(8.r),
-                                              child: item['productImage'] != null && item['productImage'].isNotEmpty
+                                              child: item['product_image_url'] != null && item['product_image_url'].isNotEmpty
                                                   ? Image.network(
-                                                      item['productImage'],
+                                                      item['product_image_url'],
                                                       fit: BoxFit.cover,
                                                       errorBuilder: (context, error, stackTrace) {
                                                         return const Icon(Icons.image, color: Color(0xFF999999));
@@ -240,7 +244,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  item['productTitle'] ?? '',
+                                                  item['product_title'] ?? '',
                                                   style: const TextStyle(
                                                     fontSize: 15,
                                                     fontWeight: FontWeight.w500,
@@ -254,7 +258,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
                                                         Text(
-                                                          '原价: ¥${(item['originalPrice'] ?? 0) / 100}',
+                                                          '原价: ¥${(item['original_price'] ?? 0) / 100}',
                                                           style: TextStyle(
                                                             fontSize: 12,
                                                             color: AppTheme.textTertiary,
@@ -263,7 +267,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                         ),
                                                         SizedBox(height: 4.h),
                                                         Text(
-                                                          '¥${(item['sellingPrice'] ?? 0) / 100}',
+                                                          '¥${(item['selling_price'] ?? 0) / 100}',
                                                           style: const TextStyle(
                                                             fontSize: 18,
                                                             fontWeight: FontWeight.bold,
@@ -273,7 +277,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                       ],
                                                     ),
                                                     Text(
-                                                      _formatTime(item['createdAt'] ?? ''),
+                                                      _formatTime(item['created_at'] ?? ''),
                                                       style: const TextStyle(fontSize: 12, color: AppTheme.textTertiary),
                                                     ),
                                                   ],
@@ -294,14 +298,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             mainAxisAlignment: MainAxisAlignment.end,
                                             children: [
                                               ElevatedButton(
-                                                onPressed: () => _confirmOrder(item['orderNo']),
+                                                onPressed: () => _confirmOrder(item['order_no'] ?? ''),
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor: AppTheme.success,
                                                   shape: RoundedRectangleBorder(
                                                     borderRadius: BorderRadius.circular(6.r),
                                                   ),
                                                 ),
-                                                child: const Text('确认发货', style: TextStyle(color: Colors.white)),
+                                                child: const Text('确认收款', style: TextStyle(color: Colors.white)),
                                               ),
                                             ],
                                           ),

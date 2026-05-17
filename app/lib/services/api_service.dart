@@ -143,8 +143,13 @@ class ApiService {
     return await _dio.post('/api/listing/create', data: data);
   }
 
-  Future<Response> createOrder(Map<String, dynamic> data) async {
-    return await _dio.post('/api/order/create', data: data);
+  Future<Response> createOrder(int productId) async {
+    return await _dio.post('/api/app/order/create', data: {'product_id': productId});
+  }
+
+  Future<Response> getOrderStatus(int productId) async {
+    return await _dio
+        .get('/api/app/order/status', queryParameters: {'product_id': productId});
   }
 
   Future<Response> getOrderDetail(String orderNo) async {

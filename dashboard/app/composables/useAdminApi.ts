@@ -1,5 +1,5 @@
 import { apiRequest, type ApiError } from '~/utils/request'
-import type { ProductImageListResponse, ProductListResponse, PaymentCodeImageListResponse, PaymentCodeImage } from '~/types'
+import type { ProductImageListResponse, ProductListResponse, PaymentCodeImageListResponse, PaymentCodeImage, UserSearchResponse, UserDetailResponse, ResetPasswordResponse } from '~/types'
 
 export const useAdminApi = () => {
   const { handleError } = useErrorHandler()
@@ -49,6 +49,19 @@ export const useAdminApi = () => {
     return authenticatedRequest('GET', '/api/admin/user/list', params)
   }
 
+  const searchUser = (params: {
+    phone?: string
+    status?: number
+    page?: number
+    page_size?: number
+  }) => {
+    return authenticatedRequest<UserSearchResponse>('GET', '/api/admin/user/search', params)
+  }
+
+  const getUserDetail = (userId: number) => {
+    return authenticatedRequest<UserDetailResponse>('GET', '/api/admin/user/detail', { user_id: userId })
+  }
+
   const auditUser = (userId: number, pass: boolean, remark?: string) => {
     const body: any = {
       user_id: userId,
@@ -69,8 +82,20 @@ export const useAdminApi = () => {
     })
   }
 
+  const banUser = (userId: number) => {
+    return authenticatedRequest('POST', '/api/admin/user/ban', {
+      user_id: userId
+    })
+  }
+
+  const unbanUser = (userId: number) => {
+    return authenticatedRequest('POST', '/api/admin/user/unban', {
+      user_id: userId
+    })
+  }
+
   const resetUserPassword = (userId: number) => {
-    return authenticatedRequest('POST', '/api/admin/user/reset-pwd', {
+    return authenticatedRequest<ResetPasswordResponse>('POST', '/api/admin/user/reset-pwd', {
       user_id: userId
     })
   }
@@ -177,12 +202,12 @@ export const useAdminApi = () => {
     return authenticatedRequest('PUT', `/api/admin/product/${id}/unlock`)
   }
 
-  const onShelfProduct = (id: number) => {
-    return authenticatedRequest('PUT', `/api/admin/product/${id}/on-shelf`)
+  const publishProduct = (id: number) => {
+    return authenticatedRequest('POST', `/api/admin/product/${id}/publish`)
   }
 
-  const offShelfProduct = (id: number) => {
-    return authenticatedRequest('PUT', `/api/admin/product/${id}/off-shelf`)
+  const unpublishProduct = (id: number) => {
+    return authenticatedRequest('POST', `/api/admin/product/${id}/unpublish`)
   }
 
   const uploadPaymentCodeImage = (formData: FormData) => {
@@ -215,8 +240,12 @@ export const useAdminApi = () => {
   return {
     getPendingUsers,
     getAllUsers,
+    searchUser,
+    getUserDetail,
     auditUser,
     setUserStatus,
+    banUser,
+    unbanUser,
     resetUserPassword,
     getAllOrders,
     cancelOrder,
@@ -235,8 +264,8 @@ export const useAdminApi = () => {
     updateProduct,
     deleteProduct,
     unlockProduct,
-    onShelfProduct,
-    offShelfProduct,
+    publishProduct,
+    unpublishProduct,
     uploadPaymentCodeImage,
     getPaymentCodeImageList,
     getPaymentCodeImageDetail,

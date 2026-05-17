@@ -20,6 +20,10 @@ func GetProductList(page int, pageSize int) ([]model.Product, int64, error) {
 	return repository.GetProductList(page, pageSize)
 }
 
+func GetProductListForDashboard(page int, pageSize int) ([]model.Product, int64, error) {
+	return repository.GetProductListForDashboard(page, pageSize)
+}
+
 func UpdateProduct(product *model.Product) error {
 	return repository.UpdateProduct(product)
 }
@@ -63,6 +67,42 @@ func SetProductStatusLock(productID uint64, reason string) error {
 }
 
 func ResetProductToAvailable(productID uint64) error {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	product.Status = 0
+	product.OrderTime = nil
+	product.PayTime = nil
+	product.LockReason = ""
+	return repository.UpdateProduct(product)
+}
+
+func PublishProduct(productID uint64) error {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	product.Status = 1
+	product.OrderTime = nil
+	product.PayTime = nil
+	product.LockReason = ""
+	return repository.UpdateProduct(product)
+}
+
+func UnpublishProduct(productID uint64, reason string) error {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+	product.Status = 0
+	product.OrderTime = nil
+	product.PayTime = nil
+	product.LockReason = reason
+	return repository.UpdateProduct(product)
+}
+
+func UnlockProduct(productID uint64) error {
 	product, err := repository.GetProductByID(productID)
 	if err != nil {
 		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")

@@ -12,11 +12,102 @@ import (
 )
 
 const (
-	OrderStatusPending   = 0
-	OrderStatusAuditing  = 1
-	OrderStatusCompleted = 2
-	OrderStatusCancelled = 3
+	ORDER_STATUS_UNPAID     = 0
+	ORDER_STATUS_PAID      = 1
+	ORDER_STATUS_COMPLETED = 2
+	ORDER_STATUS_CANCELLED = 3
+	ORDER_STATUS_TIMEOUT   = 4
 )
+
+func UploadPaymentVoucher(orderID uint, voucherURL string) error {
+	order, err := repository.GetOrderByID(orderID)
+	if err != nil {
+		return err
+	}
+
+	if order.Status != ORDER_STATUS_UNPAID {
+		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确，只能为未付款状态")
+	}
+
+	order.PaymentVoucher = voucherURL
+	order.Status = ORDER_STATUS_PAID
+
+	return repository.UpdateOrder(order)
+}
+
+func ConfirmOrderByID(orderID, sellerID uint) error {
+	order, err := repository.GetOrderByID(orderID)
+	if err != nil {
+		return err
+	}
+
+	if order.SellerID != sellerID {
+		return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
+	}
+
+	if order.Status != ORDER_STATUS_PAID {
+		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确，只能为已付款待确认状态")
+	}
+
+	return repository.UpdateOrderStatus(orderID, ORDER_STATUS_COMPLETED)
+}
+
+func CancelOrderByID(orderID, userID uint, isSeller bool) error {
+	order, err := repository.GetOrderByID(orderID)
+	if err != nil {
+		return err
+	}
+
+	if isSeller {
+		if order.SellerID != userID {
+			return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
+		}
+		if order.Status != ORDER_STATUS_UNPAID && order.Status != ORDER_STATUS_PAID {
+			return util.NewBizError(util.ErrCodeOrderStatusError, "卖家只能取消未付款或已付款待确认的订单")
+		}
+	} else {
+		if order.BuyerID != userID {
+			return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
+		}
+		if order.Status != ORDER_STATUS_UNPAID {
+			return util.NewBizError(util.ErrCodeOrderStatusError, "买家只能取消未付款的订单")
+		}
+	}
+
+	return repository.UpdateOrderStatus(orderID, ORDER_STATUS_CANCELLED)
+}
+
+func CloseExpiredOrders() error {
+	orders, err := repository.GetExpiredOrders()
+	if err != nil {
+		return err
+	}
+
+	for _, order := range orders {
+		err := repository.UpdateOrderStatus(order.ID, ORDER_STATUS_TIMEOUT)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func GetOrderDetailByID(orderID uint) (*model.Order, error) {
+	order, err := repository.GetOrderByID(orderID)
+	if err != nil {
+		return nil, err
+	}
+	return order, nil
+}
+
+func GetBuyerOrders(buyerID uint, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetOrdersByBuyerID(buyerID, page, pageSize)
+}
+
+func GetSellerOrders(sellerID uint, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetOrdersBySellerID(sellerID, page, pageSize)
+}
 
 func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, error) {
 	err := CheckUserAuthStatus(buyerID)
@@ -72,13 +163,27 @@ func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, e
 		return nil, nil, err
 	}
 
+	product, err := repository.GetProductByID(uint64(listing.ProductID))
+	if err != nil {
+		tx.Rollback()
+		return nil, nil, err
+	}
+
 	orderNo := util.GenerateOrderNo()
 	order := &model.Order{
-		OrderNo:   orderNo,
-		ListingID: uint(listing.ID),
-		BuyerID:   uint(buyerID),
-		SellerID:  uint(coupon.UserID),
-		Status:    OrderStatusPending,
+		OrderNo:             orderNo,
+		ProductID:           product.ID,
+		ProductTitle:        product.Title,
+		ProductDescription:  product.Description,
+		SellerID:            seller.ID,
+		SellerPhone:         seller.Phone,
+		ProductImageURL:     product.DisplayImageURL,
+		PaymentCodeImageURL: product.PaymentImageURL,
+		BuyerID:             uint(buyerID),
+		BuyerPhone:          buyer.Phone,
+		Status:              ORDER_STATUS_UNPAID,
+		Price:               int64(listing.SellingPrice * 100),
+		ExpiredAt:           time.Now().Add(15 * time.Minute),
 	}
 
 	err = tx.Create(order).Error
@@ -106,12 +211,12 @@ func UploadVoucher(orderNo string, paymentVoucher string, buyerID uint64) error 
 		return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
 	}
 
-	if order.Status != OrderStatusPending {
+	if order.Status != ORDER_STATUS_UNPAID {
 		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确")
 	}
 
 	order.PaymentVoucher = paymentVoucher
-	order.Status = OrderStatusAuditing
+	order.Status = ORDER_STATUS_PAID
 
 	return repository.UpdateOrder(order)
 }
@@ -126,13 +231,13 @@ func ConfirmOrder(orderNo string, sellerID uint64) error {
 		return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
 	}
 
-	if order.Status != OrderStatusAuditing {
+	if order.Status != ORDER_STATUS_PAID {
 		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确")
 	}
 
 	tx := config.DB.Begin()
 
-	listing, err := repository.GetListingByID(uint64(order.ListingID))
+	listing, err := repository.GetListingByProductID(uint64(order.ProductID))
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -152,14 +257,7 @@ func ConfirmOrder(orderNo string, sellerID uint64) error {
 		return err
 	}
 
-	listing.Status = 1
-	err = tx.Save(listing).Error
-	if err != nil {
-		tx.Rollback()
-		return err
-	}
-
-	order.Status = OrderStatusCompleted
+	order.Status = ORDER_STATUS_COMPLETED
 	err = tx.Save(order).Error
 	if err != nil {
 		tx.Rollback()
@@ -180,13 +278,13 @@ func CancelOrder(orderNo string) error {
 		return err
 	}
 
-	if order.Status != OrderStatusPending && order.Status != OrderStatusAuditing {
+	if order.Status != ORDER_STATUS_UNPAID && order.Status != ORDER_STATUS_PAID {
 		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不允许取消")
 	}
 
 	tx := config.DB.Begin()
 
-	listing, err := repository.GetListingByID(uint64(order.ListingID))
+	listing, err := repository.GetListingByProductID(uint64(order.ProductID))
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -212,7 +310,7 @@ func CancelOrder(orderNo string) error {
 		return err
 	}
 
-	order.Status = OrderStatusCancelled
+	order.Status = ORDER_STATUS_CANCELLED
 	err = tx.Save(order).Error
 	if err != nil {
 		tx.Rollback()
@@ -227,22 +325,22 @@ func CancelOrder(orderNo string) error {
 	return nil
 }
 
-func GetMyBuyOrders(userID uint64) ([]model.Order, error) {
+func GetMyBuyOrders(userID uint64, page, pageSize int) ([]model.Order, int64, error) {
 	err := CheckUserAuthStatus(userID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
-	return repository.GetOrdersByBuyerID(userID)
+	return repository.GetOrdersByBuyerID(uint(userID), page, pageSize)
 }
 
-func GetMySellOrders(userID uint64) ([]model.Order, error) {
+func GetMySellOrders(userID uint64, page, pageSize int) ([]model.Order, int64, error) {
 	err := CheckUserAuthStatus(userID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 
-	return repository.GetOrdersBySellerID(userID)
+	return repository.GetOrdersBySellerID(uint(userID), page, pageSize)
 }
 
 func GetOrderDetail(orderNo string, userID uint64) (*model.Order, error) {

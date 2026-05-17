@@ -18,6 +18,15 @@ func GetListingByID(id uint64) (*model.Listing, error) {
 	return &listing, nil
 }
 
+func GetListingByProductID(productID uint64) (*model.Listing, error) {
+	var listing model.Listing
+	err := config.DB.Where("product_id = ?", productID).First(&listing).Error
+	if err != nil {
+		return nil, err
+	}
+	return &listing, nil
+}
+
 func GetListingsByCity(cityID uint) ([]model.Listing, error) {
 	var listings []model.Listing
 	err := config.DB.Joins("JOIN coupons ON listings.coupon_id = coupons.id").

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { User } from '~/types/user'
+import { USER_STATUS_BANNED } from '~/types/user'
 
 const toast = useToast()
-const { getAllUsers, setUserStatus, resetUserPassword } = useAdminApi()
+const { searchUser, banUser, unbanUser, resetUserPassword } = useAdminApi()
 const { handleError } = useErrorHandler()
 
 const searchQuery = ref('')
@@ -10,32 +11,41 @@ const statusFilter = ref<string>('all')
 const isLoading = ref(false)
 
 const selectedUser = ref<User | null>(null)
+const detailModalOpen = ref(false)
 const statusModalOpen = ref(false)
 const statusModalAction = ref<'disable' | 'enable'>('disable')
 const resetPasswordModalOpen = ref(false)
 
 const statusOptions = [
   { label: '全部状态', value: 'all' },
-  { label: '未认证', value: 'unverified' },
-  { label: '审核中', value: 'pending' },
-  { label: '已认证', value: 'verified' },
-  { label: '已驳回', value: 'rejected' },
-  { label: '已禁用', value: 'disabled' }
+  { label: '正常', value: '1' },
+  { label: '封禁', value: '0' }
 ]
 
 const usersData = ref<User[]>([])
+const totalUsers = ref(0)
+const currentPage = ref(1)
+const pageSize = ref(20)
 
 async function loadUsers() {
   isLoading.value = true
   try {
-    const params: any = {}
+    const params: any = {
+      page: currentPage.value,
+      page_size: pageSize.value
+    }
+    
     if (statusFilter.value !== 'all') {
-      params.status = statusFilter.value
+      params.status = parseInt(statusFilter.value)
     }
+    
     if (searchQuery.value) {
-      params.search = searchQuery.value
+      params.phone = searchQuery.value
     }
-    usersData.value = await getAllUsers(params)
+    
+    const response = await searchUser(params)
+    usersData.value = response.data.users
+    totalUsers.value = response.data.total
   } catch (error) {
     handleError(error)
   } finally {
@@ -47,9 +57,14 @@ await loadUsers()
 
 const users = computed(() => usersData.value || [])
 
-watch([searchQuery, statusFilter], useDebounceFn(() => {
+watch([searchQuery, statusFilter, currentPage], useDebounceFn(() => {
   loadUsers()
 }, 300))
+
+function handleViewDetail(user: User) {
+  selectedUser.value = user
+  detailModalOpen.value = true
+}
 
 function handleDisable(user: User) {
   selectedUser.value = user
@@ -70,14 +85,21 @@ function handleResetPassword(user: User) {
 
 async function handleStatusConfirm(user: User) {
   try {
-    const newStatus = user.status === 'disabled' ? 1 : 0
-    await setUserStatus(user.id, newStatus)
-    const message = user.status === 'disabled' ? '商家已启用' : '商家已禁用'
-    toast.add({
-      title: '操作成功',
-      description: message,
-      color: 'success'
-    })
+    if (statusModalAction.value === 'disable') {
+      await banUser(user.id)
+      toast.add({
+        title: '封禁成功',
+        description: '用户已被封禁',
+        color: 'success'
+      })
+    } else {
+      await unbanUser(user.id)
+      toast.add({
+        title: '解封成功',
+        description: '用户已恢复',
+        color: 'success'
+      })
+    }
     await loadUsers()
   } catch (error) {
     handleError(error)
@@ -85,19 +107,11 @@ async function handleStatusConfirm(user: User) {
 }
 
 async function handleResetPasswordSuccess(password: string) {
-  try {
-    if (selectedUser.value) {
-      await resetUserPassword(selectedUser.value.id)
-    }
-    toast.add({
-      title: '密码重置成功',
-      description: `默认密码：${password}`,
-      color: 'success'
-    })
-    await loadUsers()
-  } catch (error) {
-    handleError(error)
-  }
+  await loadUsers()
+}
+
+function handlePageChange(page: number) {
+  currentPage.value = page
 }
 </script>
 
@@ -115,7 +129,7 @@ async function handleResetPasswordSuccess(password: string) {
           <UInput
             v-model="searchQuery"
             icon="i-lucide-search"
-            placeholder="搜索手机号或地区..."
+            placeholder="搜索手机号..."
             class="w-64"
           />
 
@@ -133,13 +147,34 @@ async function handleResetPasswordSuccess(password: string) {
         <UserList
           :users="users"
           :loading="isLoading"
+          @view-detail="handleViewDetail"
           @disable="handleDisable"
           @enable="handleEnable"
           @reset-password="handleResetPassword"
         />
+        
+        <div v-if="totalUsers > 0" class="flex items-center justify-between px-4 py-4 border-t border-default">
+          <div class="text-sm text-gray-600">
+            共 {{ totalUsers }} 条记录
+          </div>
+          <div class="flex items-center gap-2">
+            <UPagination
+              :page="currentPage"
+              :page-count="Math.ceil(totalUsers / pageSize)"
+              :total="totalUsers"
+              :page-size="pageSize"
+              @update:page="handlePageChange"
+            />
+          </div>
+        </div>
       </div>
     </template>
   </UDashboardPanel>
+
+  <UserDetailModal
+    v-model:open="detailModalOpen"
+    :user="selectedUser"
+  />
 
   <UserStatusModal
     v-model:open="statusModalOpen"

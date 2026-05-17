@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"go.uber.org/zap"
 	"voucher-platform/config"
 	"voucher-platform/model"
 	"voucher-platform/util"
@@ -55,6 +56,18 @@ func checkProductTimeout() {
 }
 
 func checkTimeoutOrders() {
+	var orders []model.Order
+	config.DB.Where("status = ? AND expired_at < ?", 0, time.Now()).Find(&orders)
+
+	for _, order := range orders {
+		util.GetLogger().Info("order_timeout_closed",
+			util.StringField("order_no", order.OrderNo),
+			util.Uint64Field("buyer_id", uint64(order.BuyerID)),
+			zap.Time("expired_at", order.ExpiredAt),
+		)
+		config.DB.Model(&order).Update("status", 4)
+	}
+
 	ctx := context.Background()
 	keys, err := config.RedisClient.Keys(ctx, "order_lock:*").Result()
 	if err != nil {

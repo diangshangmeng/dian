@@ -43,7 +43,6 @@ func GetPendingUsers(c *gin.Context) {
 }
 
 func AuditUser(c *gin.Context) {
-	// 定义一个更灵活的请求结构
 	type AuditRequest struct {
 		UserID interface{} `json:"user_id"`
 		Pass   interface{} `json:"pass"`
@@ -60,7 +59,6 @@ func AuditUser(c *gin.Context) {
 		return
 	}
 
-	// 转换 user_id
 	var userID uint64
 	switch v := req.UserID.(type) {
 	case float64:
@@ -75,7 +73,6 @@ func AuditUser(c *gin.Context) {
 		userID = uint64(v)
 	}
 
-	// 转换 pass
 	var pass bool
 	switch v := req.Pass.(type) {
 	case bool:
@@ -156,13 +153,34 @@ func ResetUserPassword(c *gin.Context) {
 }
 
 func GetAllOrders(c *gin.Context) {
-	orders, err := service.GetAllOrders()
+	page := 1
+	pageSize := 20
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	orders, total, err := service.GetAllOrders(page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
-	util.ResponseSuccess(c, orders)
+	result := gin.H{
+		"orders":    orders,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
 }
 
 func AdminCancelOrder(c *gin.Context) {
@@ -237,4 +255,104 @@ func GetCouponDetail(c *gin.Context) {
 	}
 
 	util.ResponseSuccess(c, result)
+}
+
+func GetUserDetail(c *gin.Context) {
+	userIDStr := c.Query("user_id")
+	if userIDStr == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	userID, err := strconv.ParseUint(userIDStr, 10, 64)
+	if err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	user, err := service.GetUserDetail(userID)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, user)
+}
+
+func SearchUsers(c *gin.Context) {
+	page := 1
+	pageSize := 20
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	phone := c.Query("phone")
+
+	var status *int
+	if s := c.Query("status"); s != "" {
+		if parsed, err := strconv.Atoi(s); err == nil {
+			status = &parsed
+		}
+	}
+
+	users, total, err := service.SearchUsers(phone, status, page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	result := gin.H{
+		"users":     users,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
+}
+
+func BanUser(c *gin.Context) {
+	var req struct {
+		UserID uint64 `json:"user_id" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	err := service.BanUser(req.UserID)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseMessage(c, "封禁成功")
+}
+
+func UnbanUser(c *gin.Context) {
+	var req struct {
+		UserID uint64 `json:"user_id" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	err := service.UnbanUser(req.UserID)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseMessage(c, "解封成功")
 }

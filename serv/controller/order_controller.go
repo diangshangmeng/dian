@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"strconv"
+
 	"github.com/gin-gonic/gin"
 	"voucher-platform/service"
 	"voucher-platform/util"
@@ -78,25 +80,67 @@ func ConfirmOrder(c *gin.Context) {
 func GetMyBuyOrders(c *gin.Context) {
 	userID := c.MustGet("userID").(uint64)
 
-	orders, err := service.GetMyBuyOrders(userID)
+	page := 1
+	pageSize := 20
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	orders, total, err := service.GetMyBuyOrders(userID, page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
-	util.ResponseSuccess(c, orders)
+	result := gin.H{
+		"orders":    orders,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
 }
 
 func GetMySellOrders(c *gin.Context) {
 	userID := c.MustGet("userID").(uint64)
 
-	orders, err := service.GetMySellOrders(userID)
+	page := 1
+	pageSize := 20
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	orders, total, err := service.GetMySellOrders(userID, page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
-	util.ResponseSuccess(c, orders)
+	result := gin.H{
+		"orders":    orders,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
 }
 
 func GetOrderDetail(c *gin.Context) {

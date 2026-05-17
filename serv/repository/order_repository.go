@@ -1,12 +1,22 @@
 package repository
 
 import (
+	"time"
 	"voucher-platform/config"
 	"voucher-platform/model"
 )
 
 func CreateOrder(order *model.Order) error {
 	return config.DB.Create(order).Error
+}
+
+func GetOrderByID(id uint) (*model.Order, error) {
+	var order model.Order
+	err := config.DB.Where("id = ?", id).First(&order).Error
+	if err != nil {
+		return nil, err
+	}
+	return &order, nil
 }
 
 func GetOrderByOrderNo(orderNo string) (*model.Order, error) {
@@ -18,46 +28,55 @@ func GetOrderByOrderNo(orderNo string) (*model.Order, error) {
 	return &order, nil
 }
 
-func GetOrderByID(id uint64) (*model.Order, error) {
-	var order model.Order
-	err := config.DB.Where("id = ?", id).First(&order).Error
-	if err != nil {
-		return nil, err
+func GetOrdersByBuyerID(buyerID uint, page, pageSize int) ([]model.Order, int64, error) {
+	var orders []model.Order
+	var total int64
+
+	query := config.DB.Model(&model.Order{}).Where("buyer_id = ?", buyerID)
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
 	}
-	return &order, nil
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return orders, total, nil
 }
 
-func GetOrdersByBuyerID(buyerID uint64) ([]model.Order, error) {
+func GetOrdersBySellerID(sellerID uint, page, pageSize int) ([]model.Order, int64, error) {
 	var orders []model.Order
-	err := config.DB.Where("buyer_id = ?", buyerID).Find(&orders).Error
-	if err != nil {
-		return nil, err
-	}
-	return orders, nil
-}
+	var total int64
 
-func GetOrdersBySellerID(sellerID uint64) ([]model.Order, error) {
-	var orders []model.Order
-	err := config.DB.Where("seller_id = ?", sellerID).Find(&orders).Error
-	if err != nil {
-		return nil, err
-	}
-	return orders, nil
-}
+	query := config.DB.Model(&model.Order{}).Where("seller_id = ?", sellerID)
 
-func GetAllOrders() ([]model.Order, error) {
-	var orders []model.Order
-	err := config.DB.Find(&orders).Error
-	if err != nil {
-		return nil, err
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
 	}
-	return orders, nil
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return orders, total, nil
 }
 
 func UpdateOrder(order *model.Order) error {
 	return config.DB.Save(order).Error
 }
 
-func UpdateOrderStatus(orderNo string, status int) error {
-	return config.DB.Model(&model.Order{}).Where("order_no = ?", orderNo).Update("status", status).Error
+func GetExpiredOrders() ([]model.Order, error) {
+	var orders []model.Order
+	err := config.DB.Where("status = ? AND expired_at < ?", 0, time.Now()).Find(&orders).Error
+	if err != nil {
+		return nil, err
+	}
+	return orders, nil
+}
+
+func UpdateOrderStatus(orderID uint, status int) error {
+	return config.DB.Model(&model.Order{}).Where("id = ?", orderID).Update("status", status).Error
 }

@@ -22,6 +22,24 @@ func GetProductList(page int, pageSize int) ([]model.Product, int64, error) {
 	var products []model.Product
 	var total int64
 
+	query := config.DB.Model(&model.Product{}).Where("status != ?", 0)
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&products).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return products, total, nil
+}
+
+func GetProductListForDashboard(page int, pageSize int) ([]model.Product, int64, error) {
+	var products []model.Product
+	var total int64
+
 	query := config.DB.Model(&model.Product{})
 
 	if err := query.Count(&total).Error; err != nil {

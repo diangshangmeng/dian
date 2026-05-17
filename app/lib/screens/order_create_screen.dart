@@ -23,7 +23,7 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
   Map<String, dynamic>? _orderInfo;
   String _sellerPaymentCode = '';
   bool _isLoading = true;
-  int _remainingSeconds = 14 * 60 + 59;
+  int _remainingSeconds = 15 * 60;
   late Timer _timer;
 
   @override
@@ -40,20 +40,18 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
 
   void _createOrder() async {
     try {
-      var response = await ApiProvider.createOrder({
-        'productId': widget.productId,
-      });
+      var response = await ApiProvider.createOrder(int.parse(widget.productId));
 
       var data = response.data['data'];
       setState(() {
         _orderInfo = {
-          'orderNo': data['orderNo'],
-          'productTitle': data['productTitle'],
-          'productImage': data['productImage'],
-          'originalPrice': data['originalPrice'],
-          'sellingPrice': data['sellingPrice'],
+          'orderNo': data['order']?['order_no'] ?? '',
+          'productTitle': data['order']?['product_title'] ?? '',
+          'productImage': data['order']?['product_image_url'] ?? '',
+          'originalPrice': data['order']?['price'] ?? 0,
+          'sellingPrice': data['order']?['price'] ?? 0,
         };
-        _sellerPaymentCode = data['sellerPaymentCode'] ?? '';
+        _sellerPaymentCode = data['seller_payment_code_image_url']?.toString() ?? '';
         _isLoading = false;
       });
 

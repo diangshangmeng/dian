@@ -3,13 +3,14 @@ package main
 import (
 	"fmt"
 
-	"github.com/gin-gonic/gin"
 	"voucher-platform/config"
 	"voucher-platform/controller"
 	"voucher-platform/middleware"
 	"voucher-platform/model"
 	"voucher-platform/service"
 	"voucher-platform/util"
+
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
@@ -73,13 +74,17 @@ func main() {
 		admin.GET("/user/pending", controller.GetPendingUsers)
 		admin.POST("/user/audit", controller.AuditUser)
 		admin.GET("/user/list", controller.GetAllUsers)
+		admin.GET("/user/detail", controller.GetUserDetail)
+		admin.GET("/user/search", controller.SearchUsers)
+		admin.POST("/user/ban", controller.BanUser)
+		admin.POST("/user/unban", controller.UnbanUser)
 		admin.POST("/user/setStatus", controller.SetUserStatus)
 		admin.POST("/user/reset-pwd", controller.ResetUserPassword)
 		admin.GET("/order/list", controller.GetAllOrders)
 		admin.POST("/order/cancel", controller.AdminCancelOrder)
 		admin.GET("/coupon/list", controller.GetCouponList)
 		admin.GET("/coupon/detail", controller.GetCouponDetail)
-		
+
 		productImage := admin.Group("/product-image")
 		{
 			productImage.POST("/batch-upload", controller.BatchUploadProductImages)
@@ -94,10 +99,13 @@ func main() {
 		product := admin.Group("/product")
 		{
 			product.POST("", controller.CreateProduct)
-			product.GET("/list", controller.GetProductList)
+			product.GET("/list", controller.GetProductListForDashboard)
 			product.GET("/:id", controller.GetProductDetail)
 			product.PUT("/:id", controller.UpdateProduct)
 			product.DELETE("/:id", controller.DeleteProduct)
+			product.POST("/:id/publish", controller.PublishProduct)
+			product.POST("/:id/unpublish", controller.UnpublishProduct)
+			product.POST("/:id/unlock", controller.UnlockProduct)
 		}
 
 		paymentCodeImage := admin.Group("/payment-code-image")
@@ -126,6 +134,7 @@ func main() {
 	{
 		app.GET("/product/list", controller.GetAppProductList)
 		app.GET("/product/:id", controller.GetAppProductDetail)
+		app.POST("/order/create", controller.CreateProductOrder)
 		app.POST("/order/place", controller.PlaceOrder)
 		app.POST("/order/pay", controller.CompletePayment)
 		app.POST("/order/confirm", controller.ConfirmProduct)

@@ -9,6 +9,33 @@ import (
 	"voucher-platform/util"
 )
 
+func CreateProductOrder(c *gin.Context) {
+	userID := c.MustGet("userID").(uint64)
+	phone := c.MustGet("phone").(string)
+
+	var req struct {
+		ProductID uint64 `json:"product_id" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	order, _, err := service.CreateProductOrder(req.ProductID, userID, phone)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	result := gin.H{
+		"order": order,
+		"seller_payment_code_image_url": order.PaymentCodeImageURL,
+	}
+
+	util.ResponseSuccessWithMessage(c, result, "创建订单成功，请在15分钟内完成支付")
+}
+
 func PlaceOrder(c *gin.Context) {
 	productIDStr := c.Query("product_id")
 	if productIDStr == "" {

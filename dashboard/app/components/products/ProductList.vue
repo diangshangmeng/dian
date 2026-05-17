@@ -4,7 +4,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { Product } from '~/types'
 import {
   PRODUCT_STATUS_NOT_LISTED,
-  PRODUCT_STATUS_WAITING_PAYMENT,
+  PRODUCT_STATUS_ON_SHELF,
   PRODUCT_STATUS_LOCKED,
   PRODUCT_STATUS_WAITING_CONFIRMATION,
   PRODUCT_STATUS_LABELS
@@ -29,18 +29,19 @@ const props = defineProps<Props>()
 
 
 const toast = useToast()
-const { deleteProduct, unlockProduct, onShelfProduct, offShelfProduct } = useAdminApi()
+const { deleteProduct, unlockProduct, publishProduct, unpublishProduct } = useAdminApi()
 const { handleError } = useErrorHandler()
 
 const UButton = resolveComponent('UButton')
 const UBadge = resolveComponent('UBadge')
+const admin = "admin"
 
 function getStatusColor(status: number) {
   switch (status) {
     case PRODUCT_STATUS_NOT_LISTED:
       return 'gray'
-    case PRODUCT_STATUS_WAITING_PAYMENT:
-      return 'warning'
+    case PRODUCT_STATUS_ON_SHELF:
+      return 'success'
     case PRODUCT_STATUS_LOCKED:
       return 'error'
     case PRODUCT_STATUS_WAITING_CONFIRMATION:
@@ -79,7 +80,7 @@ const columns: TableColumn<Product>[] = [
         UBadge,
         {
           color: getStatusColor(status),
-          size: 'sm'
+          size: 'md'
         },
         () => PRODUCT_STATUS_LABELS[status] || '未知'
       )
@@ -104,7 +105,7 @@ const columns: TableColumn<Product>[] = [
     header: '操作',
     cell: ({ row }) => {
       const product = row.original
-      const isOwner = product.OwnerPhone === props.currentAdminPhone
+      const isOwner = product.OwnerPhone === admin
       const buttons = [
         h(
           UButton,
@@ -135,7 +136,7 @@ const columns: TableColumn<Product>[] = [
               size: 'sm',
               variant: 'outline',
               color: 'success',
-              onClick: () => handleOnShelf(product)
+              onClick: () => handlePublish(product)
             },
             () => '上架'
           )
@@ -155,7 +156,7 @@ const columns: TableColumn<Product>[] = [
           )
         )
       }
-      if (isOwner && product.Status !== PRODUCT_STATUS_NOT_LISTED && product.Status !== PRODUCT_STATUS_LOCKED) {
+      if (isOwner && product.Status === PRODUCT_STATUS_ON_SHELF) {
         buttons.push(
           h(
             UButton,
@@ -163,7 +164,7 @@ const columns: TableColumn<Product>[] = [
               size: 'sm',
               variant: 'outline',
               color: 'error',
-              onClick: () => handleOffShelf(product)
+              onClick: () => handleUnpublish(product)
             },
             () => '下架'
           )
@@ -222,10 +223,10 @@ async function handleUnlock(product: Product) {
   }
 }
 
-async function handleOnShelf(product: Product) {
+async function handlePublish(product: Product) {
   if (confirm('确定要上架这个商品吗？')) {
     try {
-      await onShelfProduct(product.ID)
+      await publishProduct(product.ID)
       toast.add({
         title: '上架成功',
         description: '商品已上架',
@@ -239,10 +240,10 @@ async function handleOnShelf(product: Product) {
   }
 }
 
-async function handleOffShelf(product: Product) {
+async function handleUnpublish(product: Product) {
   if (confirm('确定要下架这个商品吗？')) {
     try {
-      await offShelfProduct(product.ID)
+      await unpublishProduct(product.ID)
       toast.add({
         title: '下架成功',
         description: '商品已下架',

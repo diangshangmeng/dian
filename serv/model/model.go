@@ -46,18 +46,27 @@ type Coupon struct {
 type Listing struct {
 	gorm.Model
 	CouponID     uint    `gorm:"not null"`
+	ProductID    uint    `gorm:"not null"`
 	SellingPrice float64 `gorm:"not null"`
 	Status       int     `gorm:"default:0"`
 }
 
 type Order struct {
 	gorm.Model
-	OrderNo        string `gorm:"unique;not null"`
-	ListingID      uint   `gorm:"not null"`
-	BuyerID        uint   `gorm:"not null"`
-	SellerID       uint   `gorm:"not null"`
-	Status         int    `gorm:"default:0"`
-	PaymentVoucher string
+	OrderNo             string    `gorm:"unique;not null"`
+	ProductID           uint      `gorm:"index"`
+	ProductTitle        string
+	ProductDescription  string
+	SellerID            uint
+	SellerPhone         string
+	ProductImageURL     string    `gorm:"size:2048"`
+	PaymentCodeImageURL string    `gorm:"size:2048"`
+	BuyerID             uint      `gorm:"index"`
+	BuyerPhone          string
+	PaymentVoucher      string    `gorm:"size:2048"`
+	Status              int       `gorm:"default:0"`
+	Price               int64
+	ExpiredAt           time.Time
 }
 
 type Admin struct {

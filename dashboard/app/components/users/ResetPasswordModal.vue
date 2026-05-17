@@ -11,6 +11,10 @@ const emit = defineEmits<{
   'success': [defaultPassword: string]
 }>()
 
+const toast = useToast()
+const { resetUserPassword } = useAdminApi()
+const { handleError } = useErrorHandler()
+
 const isLoading = ref(false)
 const defaultPassword = ref('')
 const isCopied = ref(false)
@@ -20,24 +24,15 @@ async function handleReset() {
 
   isLoading.value = true
   try {
-    const response = await $fetch<{
-      success: boolean
-      data: {
-        userId: number
-        defaultPassword: string
-      }
-    }>('/api/users', {
-      method: 'PATCH',
-      body: {
-        id: props.user.id,
-        action: 'resetPassword'
-      }
+    const response = await resetUserPassword(props.user.id)
+    defaultPassword.value = response.data.password
+    toast.add({
+      title: '密码重置成功',
+      description: `默认密码：${response.data.password}`,
+      color: 'success'
     })
-
-    defaultPassword.value = response.data.defaultPassword
-    emit('success', response.data.defaultPassword)
   } catch (error) {
-    console.error('重置密码失败:', error)
+    handleError(error)
   } finally {
     isLoading.value = false
   }
@@ -49,11 +44,16 @@ async function copyPassword() {
   try {
     await navigator.clipboard.writeText(defaultPassword.value)
     isCopied.value = true
+    toast.add({
+      title: '复制成功',
+      description: '密码已复制到剪贴板',
+      color: 'success'
+    })
     setTimeout(() => {
       isCopied.value = false
     }, 2000)
   } catch (error) {
-    console.error('复制失败:', error)
+    handleError(error)
   }
 }
 
@@ -76,18 +76,18 @@ watch(() => props.open, (newVal) => {
       <div class="flex gap-3 p-4 bg-muted/50 rounded-lg mb-4">
         <div class="flex-1">
           <div class="text-sm text-muted">
-            手机号
+            用户ID
           </div>
           <div class="font-medium">
-            {{ user?.phone }}
+            #{{ user?.id }}
           </div>
         </div>
         <div class="flex-1">
           <div class="text-sm text-muted">
-            所在地区
+            手机号
           </div>
-          <div class="font-medium">
-            {{ user?.region }}
+          <div class="font-mono font-medium">
+            {{ user?.phone }}
           </div>
         </div>
       </div>
@@ -110,12 +110,12 @@ watch(() => props.open, (newVal) => {
           </UButton>
         </div>
         <p class="text-xs text-muted mt-2">
-          请将此密码告知商家，并提醒其尽快修改密码。
+          请将此密码告知用户，并提醒其尽快修改密码。
         </p>
       </div>
 
       <p v-else class="text-sm text-muted mb-4">
-        确定要重置商家 {{ user?.phone }} 的密码吗？重置后系统将生成新的默认密码。
+        确定要重置用户 {{ user?.phone }} 的密码吗？重置后系统将生成新的默认密码。
       </p>
 
       <div class="flex justify-end gap-3">

@@ -3,9 +3,19 @@ package service
 import (
 	"time"
 
+	"voucher-platform/config"
+	"voucher-platform/model"
 	"voucher-platform/repository"
 	"voucher-platform/util"
+
+	"go.uber.org/zap"
 )
+
+var logger *zap.Logger
+
+func init() {
+	logger, _ = zap.NewProduction()
+}
 
 func PlaceOrder(productID uint64, userID uint64, userPhone string) error {
 	product, err := repository.GetProductByID(productID)
@@ -61,8 +71,8 @@ func ConfirmProductOrder(productID uint64) error {
 	}
 
 	product.Status = 0
-	product.OrderTime = nil
 	product.PayTime = nil
+	product.OrderTime = nil
 
 	if err := repository.UpdateProduct(product); err != nil {
 		return err
@@ -77,7 +87,7 @@ func CancelProductOrder(productID uint64, reason string) error {
 		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
 	}
 
-	if product.Status != 4 {
+	if product.Status != 1 && product.Status != 2 {
 		return util.NewBizError(util.ErrCodeProductStatusError, "商品状态不正确")
 	}
 
@@ -89,4 +99,68 @@ func CancelProductOrder(productID uint64, reason string) error {
 	}
 
 	return nil
+}
+
+func CreateProductOrder(productID uint64, buyerID uint64, buyerPhone string) (*model.Order, *model.User, error) {
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		return nil, nil, util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+
+	if product.Status != 1 {
+		return nil, nil, util.NewBizError(util.ErrCodeProductUnavailable, "商品不可购买")
+	}
+
+	if uint64(product.OwnerID) == buyerID {
+		return nil, nil, util.NewBizError(util.ErrCodeCannotBuyOwn, "不能购买自己的商品")
+	}
+
+	seller, err := repository.GetUserByID(uint64(product.OwnerID))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	tx := config.DB.Begin()
+
+	product.Status = 2
+	now := time.Now()
+	product.OrderTime = &now
+	err = tx.Save(product).Error
+	if err != nil {
+		tx.Rollback()
+		logger.Error("更新商品状态失败", zap.Error(err), zap.Uint64("product_id", productID))
+		return nil, nil, err
+	}
+
+	orderNo := util.GenerateOrderNo()
+	order := &model.Order{
+		OrderNo:             orderNo,
+		ProductID:           product.ID,
+		ProductTitle:        product.Title,
+		ProductDescription:  product.Description,
+		SellerID:            product.OwnerID,
+		SellerPhone:         product.OwnerPhone,
+		ProductImageURL:     product.DisplayImageURL,
+		PaymentCodeImageURL: product.PaymentImageURL,
+		BuyerID:             uint(buyerID),
+		BuyerPhone:          buyerPhone,
+		Status:              0,
+		Price:               product.Price,
+		ExpiredAt:           time.Now().Add(15 * time.Minute),
+	}
+
+	err = tx.Create(order).Error
+	if err != nil {
+		tx.Rollback()
+		logger.Error("创建订单失败", zap.Error(err), zap.String("order_no", orderNo), zap.Uint64("buyer_id", buyerID))
+		return nil, nil, err
+	}
+
+	err = tx.Commit().Error
+	if err != nil {
+		logger.Error("提交事务失败", zap.Error(err), zap.String("order_no", orderNo))
+		return nil, nil, err
+	}
+
+	return order, seller, nil
 }
