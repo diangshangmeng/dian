@@ -140,6 +140,9 @@ func main() {
 		app.POST("/order/confirm", controller.ConfirmProduct)
 		app.POST("/order/cancel", controller.CancelProduct)
 		app.GET("/order/status", controller.GetOrderStatus)
+		app.GET("/order/buyer", controller.GetAppBuyerOrders)
+		app.GET("/order/seller", controller.GetAppSellerOrders)
+		app.GET("/order/all", controller.GetAppAllOrders)
 	}
 
 	coupon := r.Group("/api/coupon")

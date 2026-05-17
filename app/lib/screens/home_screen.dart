@@ -102,11 +102,13 @@ class _HomeScreenState extends State<HomeScreen> {
   String _getStatusText(int status) {
     switch (status) {
       case 0:
-        return '未上架';
+        return '未上架的商品';
       case 1:
-        return '可售卖';
+        return '热卖中';
       case 2:
-        return '交易中';
+        return '等待支付';
+      case 4:
+        return '等待确认';
       default:
         return '';
     }
@@ -120,6 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return Colors.green;
       case 2:
         return Colors.orange;
+      case 4:
+        return Colors.blue;
       default:
         return Colors.grey;
     }

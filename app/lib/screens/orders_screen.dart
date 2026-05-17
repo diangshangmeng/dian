@@ -36,12 +36,27 @@ class _OrdersScreenState extends State<OrdersScreen> {
       var buyResponse = await ApiProvider.getMyBuyOrders();
       var sellResponse = await ApiProvider.getMySellOrders();
 
+      debugPrint('========== 买入订单响应 ==========');
+      debugPrint('完整响应: ${buyResponse.data}');
+
+      debugPrint('========== 卖出订单响应 ==========');
+      debugPrint('完整响应: ${sellResponse.data}');
+
       setState(() {
-        _buyOrders = List<Map<String, dynamic>>.from(buyResponse.data['data']['list'] ?? []);
-        _sellOrders = List<Map<String, dynamic>>.from(sellResponse.data['data']['list'] ?? []);
+        _buyOrders = List<Map<String, dynamic>>.from(buyResponse.data['data']?['orders'] ?? []);
+        _sellOrders = List<Map<String, dynamic>>.from(sellResponse.data['data']?['orders'] ?? []);
         _isLoading = false;
       });
+
+      debugPrint('========== 解析后数据 ==========');
+      debugPrint('买入订单数量: ${_buyOrders.length}');
+      debugPrint('卖出订单数量: ${_sellOrders.length}');
+      if (_buyOrders.isNotEmpty) {
+        debugPrint('买入订单示例: ${_buyOrders.first}');
+      }
     } catch (e) {
+      debugPrint('========== 加载订单失败 ==========');
+      debugPrint('错误: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;
@@ -105,7 +120,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   void _goToDetail(String orderNo) {
-    context.push('/order/detail?order_no=$orderNo');
+    context.push('/order/detail?orderNo=$orderNo');
   }
 
   void _confirmOrder(String orderNo) async {
@@ -227,7 +242,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                             ),
                                             child: ClipRRect(
                                               borderRadius: BorderRadius.circular(8.r),
-                                              child: item['product_image_url'] != null && item['product_image_url'].isNotEmpty
+                                              child: item['product_image_url'] != null && item['product_image_url'].toString().isNotEmpty
                                                   ? Image.network(
                                                       item['product_image_url'],
                                                       fit: BoxFit.cover,
@@ -257,17 +272,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                     Column(
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
-                                                        Text(
-                                                          '原价: ¥${(item['original_price'] ?? 0) / 100}',
-                                                          style: TextStyle(
-                                                            fontSize: 12,
-                                                            color: AppTheme.textTertiary,
-                                                            decoration: TextDecoration.lineThrough,
-                                                          ),
-                                                        ),
                                                         SizedBox(height: 4.h),
                                                         Text(
-                                                          '¥${(item['selling_price'] ?? 0) / 100}',
+                                                          '¥${(item['price'] ?? 0) / 100}',
                                                           style: const TextStyle(
                                                             fontSize: 18,
                                                             fontWeight: FontWeight.bold,

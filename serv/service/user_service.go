@@ -1,10 +1,11 @@
 package service
 
 import (
-	"golang.org/x/crypto/bcrypt"
 	"voucher-platform/model"
 	"voucher-platform/repository"
 	"voucher-platform/util"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func SubmitAuth(userID uint64, cityID uint, idCardFront, idCardBack, businessLicense, paymentCode string) error {
@@ -91,4 +92,8 @@ func CheckUserAuthStatus(userID uint64) error {
 	}
 
 	return nil
+}
+
+func GetUserByPhone(phone string) (*model.User, error) {
+	return repository.GetUserByPhone(phone)
 }

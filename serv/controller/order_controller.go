@@ -2,11 +2,74 @@ package controller
 
 import (
 	"strconv"
+	"time"
 
-	"github.com/gin-gonic/gin"
 	"voucher-platform/service"
 	"voucher-platform/util"
+
+	"github.com/gin-gonic/gin"
 )
+
+type OrderListItem struct {
+	OrderNo           string `json:"order_no"`
+	ProductTitle      string `json:"product_title"`
+	ProductImageURL   string `json:"product_image_url"`
+	Price             int64  `json:"price"`
+	Status            int    `json:"status"`
+	StatusText        string `json:"status_text"`
+	OrderType         string `json:"order_type"`
+	CreatedAt         string `json:"created_at"`
+	ExpiredAt         string `json:"expired_at"`
+	CounterpartyPhone string `json:"counterparty_phone"`
+	PaymentVoucher    string `json:"payment_voucher"`
+}
+
+type OrderDetailItem struct {
+	ID                  uint64 `json:"id"`
+	CreatedAt           string `json:"created_at"`
+	UpdatedAt           string `json:"updated_at"`
+	OrderNo             string `json:"order_no"`
+	ProductID           uint64 `json:"product_id"`
+	ProductTitle        string `json:"product_title"`
+	ProductDescription  string `json:"product_description"`
+	SellerID            uint64 `json:"seller_id"`
+	SellerPhone         string `json:"seller_phone"`
+	ProductImageURL     string `json:"product_image_url"`
+	PaymentCodeImageURL string `json:"payment_code_image_url"`
+	BuyerID             uint64 `json:"buyer_id"`
+	BuyerPhone          string `json:"buyer_phone"`
+	PaymentVoucher      string `json:"payment_voucher"`
+	Status              int    `json:"status"`
+	StatusText          string `json:"status_text"`
+	OrderType           string `json:"order_type"`
+	Price               int64  `json:"price"`
+	ExpiredAt           string `json:"expired_at"`
+	CounterpartyPhone   string `json:"counterparty_phone"`
+}
+
+func GetStatusText(status int) string {
+	switch status {
+	case 0:
+		return "未付款"
+	case 1:
+		return "已付款"
+	case 2:
+		return "已完成"
+	case 3:
+		return "已取消"
+	case 4:
+		return "超时关闭"
+	default:
+		return "未知状态"
+	}
+}
+
+func MaskPhone(phone string) string {
+	if len(phone) < 7 {
+		return phone
+	}
+	return phone[:3] + "****" + phone[len(phone)-4:]
+}
 
 func CreateOrder(c *gin.Context) {
 	userID := c.MustGet("userID").(uint64)
@@ -27,8 +90,18 @@ func CreateOrder(c *gin.Context) {
 	}
 
 	result := gin.H{
-		"order":               order,
-		"seller_payment_code": seller.PaymentCode,
+		"order": gin.H{
+			"order_no":              order.OrderNo,
+			"product_title":         order.ProductTitle,
+			"product_description":   order.ProductDescription,
+			"product_image_url":      order.ProductImageURL,
+			"payment_code_image_url": order.PaymentCodeImageURL,
+			"price":                 order.Price,
+			"expired_at":            order.ExpiredAt.Format(time.RFC3339),
+		},
+		"seller": gin.H{
+			"phone": seller.Phone,
+		},
 	}
 
 	util.ResponseSuccess(c, result)
@@ -53,7 +126,7 @@ func UploadVoucher(c *gin.Context) {
 		return
 	}
 
-	util.ResponseMessage(c, "上传成功")
+	util.ResponseSuccess(c, nil)
 }
 
 func ConfirmOrder(c *gin.Context) {
@@ -74,11 +147,11 @@ func ConfirmOrder(c *gin.Context) {
 		return
 	}
 
-	util.ResponseMessage(c, "发券成功")
+	util.ResponseSuccess(c, nil)
 }
 
 func GetMyBuyOrders(c *gin.Context) {
-	userID := c.MustGet("userID").(uint64)
+	phone := c.MustGet("phone").(string)
 
 	page := 1
 	pageSize := 20
@@ -94,14 +167,31 @@ func GetMyBuyOrders(c *gin.Context) {
 		}
 	}
 
-	orders, total, err := service.GetMyBuyOrders(userID, page, pageSize)
+	orders, total, err := service.GetMyBuyOrders(phone, page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
+	orderItems := make([]OrderListItem, 0, len(orders))
+	for _, order := range orders {
+		orderItems = append(orderItems, OrderListItem{
+			OrderNo:           order.OrderNo,
+			ProductTitle:      order.ProductTitle,
+			ProductImageURL:   order.ProductImageURL,
+			Price:             order.Price,
+			Status:            order.Status,
+			StatusText:        GetStatusText(order.Status),
+			OrderType:         "buy",
+			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
+			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
+			CounterpartyPhone: MaskPhone(order.SellerPhone),
+			PaymentVoucher:    order.PaymentVoucher,
+		})
+	}
+
 	result := gin.H{
-		"orders":    orders,
+		"orders":    orderItems,
 		"total":     total,
 		"page":      page,
 		"page_size": pageSize,
@@ -111,7 +201,7 @@ func GetMyBuyOrders(c *gin.Context) {
 }
 
 func GetMySellOrders(c *gin.Context) {
-	userID := c.MustGet("userID").(uint64)
+	phone := c.MustGet("phone").(string)
 
 	page := 1
 	pageSize := 20
@@ -127,14 +217,31 @@ func GetMySellOrders(c *gin.Context) {
 		}
 	}
 
-	orders, total, err := service.GetMySellOrders(userID, page, pageSize)
+	orders, total, err := service.GetMySellOrders(phone, page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
+	orderItems := make([]OrderListItem, 0, len(orders))
+	for _, order := range orders {
+		orderItems = append(orderItems, OrderListItem{
+			OrderNo:           order.OrderNo,
+			ProductTitle:      order.ProductTitle,
+			ProductImageURL:   order.ProductImageURL,
+			Price:             order.Price,
+			Status:            order.Status,
+			StatusText:        GetStatusText(order.Status),
+			OrderType:         "sell",
+			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
+			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
+			CounterpartyPhone: MaskPhone(order.BuyerPhone),
+			PaymentVoucher:    order.PaymentVoucher,
+		})
+	}
+
 	result := gin.H{
-		"orders":    orders,
+		"orders":    orderItems,
 		"total":     total,
 		"page":      page,
 		"page_size": pageSize,
@@ -158,5 +265,218 @@ func GetOrderDetail(c *gin.Context) {
 		return
 	}
 
-	util.ResponseSuccess(c, order)
+	var orderType string
+	var counterpartyPhone string
+
+	if uint64(order.BuyerID) == userID {
+		orderType = "buy"
+		counterpartyPhone = MaskPhone(order.SellerPhone)
+	} else {
+		orderType = "sell"
+		counterpartyPhone = MaskPhone(order.BuyerPhone)
+	}
+
+	orderDetail := OrderDetailItem{
+		ID:                  order.ID,
+		CreatedAt:           order.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:           order.UpdatedAt.Format(time.RFC3339),
+		OrderNo:             order.OrderNo,
+		ProductID:           uint64(order.ProductID),
+		ProductTitle:        order.ProductTitle,
+		ProductDescription:  order.ProductDescription,
+		SellerID:            uint64(order.SellerID),
+		SellerPhone:         order.SellerPhone,
+		ProductImageURL:     order.ProductImageURL,
+		PaymentCodeImageURL: order.PaymentCodeImageURL,
+		BuyerID:             uint64(order.BuyerID),
+		BuyerPhone:          order.BuyerPhone,
+		PaymentVoucher:      order.PaymentVoucher,
+		Status:              order.Status,
+		StatusText:          GetStatusText(order.Status),
+		OrderType:           orderType,
+		Price:               order.Price,
+		ExpiredAt:           order.ExpiredAt.Format(time.RFC3339),
+		CounterpartyPhone:   counterpartyPhone,
+	}
+
+	util.ResponseSuccess(c, orderDetail)
+}
+
+func GetAppBuyerOrders(c *gin.Context) {
+	phone := c.MustGet("phone").(string)
+
+	page := 1
+	pageSize := 20
+	var status *int
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+	if s := c.Query("status"); s != "" {
+		if parsed, err := strconv.Atoi(s); err == nil && parsed >= 0 {
+			status = &parsed
+		}
+	}
+
+	orders, total, err := service.GetBuyerOrdersByPhone(phone, status, page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	orderItems := make([]OrderListItem, 0, len(orders))
+	for _, order := range orders {
+		orderItems = append(orderItems, OrderListItem{
+			OrderNo:           order.OrderNo,
+			ProductTitle:      order.ProductTitle,
+			ProductImageURL:   order.ProductImageURL,
+			Price:             order.Price,
+			Status:            order.Status,
+			StatusText:        GetStatusText(order.Status),
+			OrderType:         "buy",
+			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
+			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
+			CounterpartyPhone: MaskPhone(order.SellerPhone),
+			PaymentVoucher:    order.PaymentVoucher,
+		})
+	}
+
+	result := gin.H{
+		"orders":    orderItems,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
+}
+
+func GetAppSellerOrders(c *gin.Context) {
+	phone := c.MustGet("phone").(string)
+
+	page := 1
+	pageSize := 20
+	var status *int
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+	if s := c.Query("status"); s != "" {
+		if parsed, err := strconv.Atoi(s); err == nil && parsed >= 0 {
+			status = &parsed
+		}
+	}
+
+	orders, total, err := service.GetSellerOrdersByPhone(phone, status, page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	orderItems := make([]OrderListItem, 0, len(orders))
+	for _, order := range orders {
+		orderItems = append(orderItems, OrderListItem{
+			OrderNo:           order.OrderNo,
+			ProductTitle:      order.ProductTitle,
+			ProductImageURL:   order.ProductImageURL,
+			Price:             order.Price,
+			Status:            order.Status,
+			StatusText:        GetStatusText(order.Status),
+			OrderType:         "sell",
+			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
+			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
+			CounterpartyPhone: MaskPhone(order.BuyerPhone),
+			PaymentVoucher:    order.PaymentVoucher,
+		})
+	}
+
+	result := gin.H{
+		"orders":    orderItems,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
+}
+
+func GetAppAllOrders(c *gin.Context) {
+	phone := c.MustGet("phone").(string)
+
+	page := 1
+	pageSize := 20
+	var status *int
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+	if s := c.Query("status"); s != "" {
+		if parsed, err := strconv.Atoi(s); err == nil && parsed >= 0 {
+			status = &parsed
+		}
+	}
+
+	orders, total, err := service.GetAllOrdersByPhone(phone, status, page, pageSize)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	orderItems := make([]OrderListItem, 0, len(orders))
+	for _, order := range orders {
+		var orderType string
+		var counterpartyPhone string
+
+		if order.BuyerPhone == phone {
+			orderType = "buy"
+			counterpartyPhone = MaskPhone(order.SellerPhone)
+		} else {
+			orderType = "sell"
+			counterpartyPhone = MaskPhone(order.BuyerPhone)
+		}
+
+		orderItems = append(orderItems, OrderListItem{
+			OrderNo:           order.OrderNo,
+			ProductTitle:      order.ProductTitle,
+			ProductImageURL:   order.ProductImageURL,
+			Price:             order.Price,
+			Status:            order.Status,
+			StatusText:        GetStatusText(order.Status),
+			OrderType:         orderType,
+			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
+			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
+			CounterpartyPhone: counterpartyPhone,
+			PaymentVoucher:    order.PaymentVoucher,
+		})
+	}
+
+	result := gin.H{
+		"orders":    orderItems,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
 }

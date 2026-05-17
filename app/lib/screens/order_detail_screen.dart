@@ -33,11 +33,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       var response = await ApiProvider.getOrderDetail(widget.orderNo);
       var data = response.data['data'];
 
+      debugPrint('========== 订单详情响应 ==========');
+      debugPrint('完整响应: ${response.data}');
+      debugPrint('data字段: $data');
+
       setState(() {
         _orderDetail = data;
         _isLoading = false;
       });
     } catch (e) {
+      debugPrint('========== 加载订单详情失败 ==========');
+      debugPrint('错误: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;
@@ -109,7 +115,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _buildBuyerPendingPayment() {
-    String? expiredAt = _orderDetail!['expired_at'];
+    String? expiredAt = _orderDetail!['ExpiredAt']?.toString();
     return Column(
       children: [
         Container(
@@ -184,7 +190,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _buildActionArea() {
-    int status = _orderDetail!['status'] ?? 0;
+    int status = _orderDetail!['Status'] as int? ?? 0;
 
     switch (status) {
       case 0:
@@ -225,10 +231,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('订单号: ${_orderDetail!['order_no']}'),
+                              Text('订单号: ${_orderDetail!['OrderNo']}'),
                               Text(
-                                _getStatusText(_orderDetail!['status']),
-                                style: TextStyle(color: _getStatusColor(_orderDetail!['status'])),
+                                _getStatusText(_orderDetail!['Status'] as int? ?? 0),
+                                style: TextStyle(color: _getStatusColor(_orderDetail!['Status'] as int? ?? 0)),
                               ),
                             ],
                           ),
@@ -248,7 +254,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (_orderDetail!['product_image_url'] != null && _orderDetail!['product_image_url'].isNotEmpty)
+                                  if (_orderDetail!['ProductImageURL'] != null && _orderDetail!['ProductImageURL'].toString().isNotEmpty)
                                     Container(
                                       width: 80.w,
                                       height: 80.h,
@@ -256,9 +262,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         borderRadius: BorderRadius.circular(8.r),
                                         image: DecorationImage(
                                           image: NetworkImage(
-                                            _orderDetail!['product_image_url'].startsWith('http')
-                                                ? _orderDetail!['product_image_url']
-                                                : '$baseUrl${_orderDetail!['product_image_url']}',
+                                            _orderDetail!['ProductImageURL'].toString().startsWith('http')
+                                                ? _orderDetail!['ProductImageURL'].toString()
+                                                : '$baseUrl${_orderDetail!['ProductImageURL'].toString()}',
                                           ),
                                           fit: BoxFit.cover,
                                         ),
@@ -270,12 +276,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          _orderDetail!['product_title'] ?? '',
+                                          _orderDetail!['ProductTitle']?.toString() ?? '',
                                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                                         ),
                                         SizedBox(height: 8.h),
                                         Text(
-                                          _orderDetail!['product_description'] ?? '',
+                                          _orderDetail!['ProductDescription']?.toString() ?? '',
                                           style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
@@ -300,7 +306,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             children: [
                               const Text('订单金额'),
                               Text(
-                                '¥${_orderDetail!['price']}',
+                                '¥${((_orderDetail!['Price'] ?? 0) / 100)}',
                                 style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
@@ -326,7 +332,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text('卖家电话', style: TextStyle(color: AppTheme.textSecondary)),
-                                  Text(_orderDetail!['seller_phone'] ?? ''),
+                                  Text(_orderDetail!['SellerPhone']?.toString() ?? ''),
                                 ],
                               ),
                               SizedBox(height: 8.h),
@@ -334,7 +340,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text('买家电话', style: TextStyle(color: AppTheme.textSecondary)),
-                                  Text(_orderDetail!['buyer_phone'] ?? ''),
+                                  Text(_orderDetail!['BuyerPhone']?.toString() ?? ''),
                                 ],
                               ),
                             ],

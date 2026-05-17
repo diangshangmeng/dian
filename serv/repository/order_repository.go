@@ -28,11 +28,11 @@ func GetOrderByOrderNo(orderNo string) (*model.Order, error) {
 	return &order, nil
 }
 
-func GetOrdersByBuyerID(buyerID uint, page, pageSize int) ([]model.Order, int64, error) {
+func GetOrdersByBuyerID(phone string, page, pageSize int) ([]model.Order, int64, error) {
 	var orders []model.Order
 	var total int64
 
-	query := config.DB.Model(&model.Order{}).Where("buyer_id = ?", buyerID)
+	query := config.DB.Model(&model.Order{}).Where("buyer_phone = ?", phone)
 
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -46,11 +46,11 @@ func GetOrdersByBuyerID(buyerID uint, page, pageSize int) ([]model.Order, int64,
 	return orders, total, nil
 }
 
-func GetOrdersBySellerID(sellerID uint, page, pageSize int) ([]model.Order, int64, error) {
+func GetOrdersBySellerPhone(phone string, page, pageSize int) ([]model.Order, int64, error) {
 	var orders []model.Order
 	var total int64
 
-	query := config.DB.Model(&model.Order{}).Where("seller_id = ?", sellerID)
+	query := config.DB.Model(&model.Order{}).Where("seller_phone = ?", phone)
 
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -79,4 +79,70 @@ func GetExpiredOrders() ([]model.Order, error) {
 
 func UpdateOrderStatus(orderID uint, status int) error {
 	return config.DB.Model(&model.Order{}).Where("id = ?", orderID).Update("status", status).Error
+}
+
+func GetBuyerOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
+	var orders []model.Order
+	var total int64
+
+	query := config.DB.Model(&model.Order{}).Where("buyer_phone = ?", phone)
+
+	if status != nil {
+		query = query.Where("status = ?", *status)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return orders, total, nil
+}
+
+func GetSellerOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
+	var orders []model.Order
+	var total int64
+
+	query := config.DB.Model(&model.Order{}).Where("seller_phone = ?", phone)
+
+	if status != nil {
+		query = query.Where("status = ?", *status)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return orders, total, nil
+}
+
+func GetAllOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
+	var orders []model.Order
+	var total int64
+
+	query := config.DB.Model(&model.Order{}).Where("buyer_phone = ? OR seller_phone = ?", phone, phone)
+
+	if status != nil {
+		query = query.Where("status = ?", *status)
+	}
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&orders).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return orders, total, nil
 }

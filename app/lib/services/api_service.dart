@@ -144,17 +144,18 @@ class ApiService {
   }
 
   Future<Response> createOrder(int productId) async {
-    return await _dio.post('/api/app/order/create', data: {'product_id': productId});
+    return await _dio
+        .post('/api/app/order/create', data: {'product_id': productId});
   }
 
   Future<Response> getOrderStatus(int productId) async {
-    return await _dio
-        .get('/api/app/order/status', queryParameters: {'product_id': productId});
+    return await _dio.get('/api/app/order/status',
+        queryParameters: {'product_id': productId});
   }
 
   Future<Response> getOrderDetail(String orderNo) async {
     return await _dio
-        .get('/api/order/detail', queryParameters: {'orderNo': orderNo});
+        .get('/api/order/detail', queryParameters: {'order_no': orderNo});
   }
 
   Future<Response> uploadVoucher(Map<String, dynamic> data) async {
@@ -163,6 +164,10 @@ class ApiService {
 
   Future<Response> confirmOrder(String orderNo) async {
     return await _dio.post('/api/order/confirm', data: {'orderNo': orderNo});
+  }
+
+  Future<Response> getMyAllOrders() async {
+    return await _dio.get('/api/order/all');
   }
 
   Future<Response> getMyBuyOrders() async {

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	ORDER_STATUS_UNPAID     = 0
+	ORDER_STATUS_UNPAID    = 0
 	ORDER_STATUS_PAID      = 1
 	ORDER_STATUS_COMPLETED = 2
 	ORDER_STATUS_CANCELLED = 3
@@ -84,10 +84,27 @@ func CloseExpiredOrders() error {
 	}
 
 	for _, order := range orders {
+		tx := config.DB.Begin()
+
 		err := repository.UpdateOrderStatus(order.ID, ORDER_STATUS_TIMEOUT)
 		if err != nil {
+			tx.Rollback()
 			return err
 		}
+
+		product, err := repository.GetProductByID(uint64(order.ProductID))
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+		product.Status = 1
+		err = tx.Save(product).Error
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+
+		tx.Commit()
 	}
 
 	return nil
@@ -101,12 +118,12 @@ func GetOrderDetailByID(orderID uint) (*model.Order, error) {
 	return order, nil
 }
 
-func GetBuyerOrders(buyerID uint, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetOrdersByBuyerID(buyerID, page, pageSize)
+func GetBuyerOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetOrdersByBuyerID(phone, page, pageSize)
 }
 
-func GetSellerOrders(sellerID uint, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetOrdersBySellerID(sellerID, page, pageSize)
+func GetSellerOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetOrdersBySellerPhone(phone, page, pageSize)
 }
 
 func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, error) {
@@ -257,6 +274,18 @@ func ConfirmOrder(orderNo string, sellerID uint64) error {
 		return err
 	}
 
+	product, err := repository.GetProductByID(uint64(order.ProductID))
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	product.Status = 0
+	err = tx.Save(product).Error
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
 	order.Status = ORDER_STATUS_COMPLETED
 	err = tx.Save(order).Error
 	if err != nil {
@@ -310,6 +339,18 @@ func CancelOrder(orderNo string) error {
 		return err
 	}
 
+	product, err := repository.GetProductByID(uint64(order.ProductID))
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	product.Status = 1
+	err = tx.Save(product).Error
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
 	order.Status = ORDER_STATUS_CANCELLED
 	err = tx.Save(order).Error
 	if err != nil {
@@ -325,22 +366,12 @@ func CancelOrder(orderNo string) error {
 	return nil
 }
 
-func GetMyBuyOrders(userID uint64, page, pageSize int) ([]model.Order, int64, error) {
-	err := CheckUserAuthStatus(userID)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return repository.GetOrdersByBuyerID(uint(userID), page, pageSize)
+func GetMyBuyOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetOrdersByBuyerID(phone, page, pageSize)
 }
 
-func GetMySellOrders(userID uint64, page, pageSize int) ([]model.Order, int64, error) {
-	err := CheckUserAuthStatus(userID)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return repository.GetOrdersBySellerID(uint(userID), page, pageSize)
+func GetMySellOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetOrdersBySellerPhone(phone, page, pageSize)
 }
 
 func GetOrderDetail(orderNo string, userID uint64) (*model.Order, error) {
@@ -354,4 +385,16 @@ func GetOrderDetail(orderNo string, userID uint64) (*model.Order, error) {
 	}
 
 	return order, nil
+}
+
+func GetBuyerOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetBuyerOrdersByPhone(phone, status, page, pageSize)
+}
+
+func GetSellerOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetSellerOrdersByPhone(phone, status, page, pageSize)
+}
+
+func GetAllOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.GetAllOrdersByPhone(phone, status, page, pageSize)
 }
