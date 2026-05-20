@@ -27,9 +27,7 @@ func PlaceOrder(productID uint64, userID uint64, userPhone string) error {
 		return util.NewBizError(util.ErrCodeProductUnavailable, "商品不可购买")
 	}
 
-	now := time.Now()
 	product.Status = 1
-	product.OrderTime = &now
 	product.OwnerID = uint(userID)
 
 	if err := repository.UpdateProduct(product); err != nil {
@@ -72,7 +70,6 @@ func ConfirmProductOrder(productID uint64) error {
 
 	product.Status = 0
 	product.PayTime = nil
-	product.OrderTime = nil
 
 	if err := repository.UpdateProduct(product); err != nil {
 		return err
@@ -123,8 +120,6 @@ func CreateProductOrder(productID uint64, buyerID uint64, buyerPhone string) (*m
 	tx := config.DB.Begin()
 
 	product.Status = 2
-	now := time.Now()
-	product.OrderTime = &now
 	err = tx.Save(product).Error
 	if err != nil {
 		tx.Rollback()
@@ -133,6 +128,7 @@ func CreateProductOrder(productID uint64, buyerID uint64, buyerPhone string) (*m
 	}
 
 	orderNo := util.GenerateOrderNo()
+	now := time.Now()
 	order := &model.Order{
 		OrderNo:             orderNo,
 		ProductID:           product.ID,
@@ -146,7 +142,8 @@ func CreateProductOrder(productID uint64, buyerID uint64, buyerPhone string) (*m
 		BuyerPhone:          buyerPhone,
 		Status:              0,
 		Price:               product.Price,
-		ExpiredAt:           time.Now().Add(15 * time.Minute),
+		ExpiredAt:           now.Add(15 * time.Minute),
+		OrderTime:           &now,
 	}
 
 	err = tx.Create(order).Error

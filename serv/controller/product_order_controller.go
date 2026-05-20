@@ -158,14 +158,17 @@ func GetOrderStatus(c *gin.Context) {
 		"status_text": getStatusText(product.Status),
 	}
 
-	if product.OrderTime != nil {
-		orderTime := product.OrderTime.Add(15 * time.Minute)
-		response["payment_deadline"] = orderTime
-		response["payment_remaining_seconds"] = int(time.Until(orderTime).Seconds())
-		if time.Until(orderTime) < 0 {
-			response["payment_expired"] = true
-		} else {
-			response["payment_expired"] = false
+	if product.Status == 2 {
+		order, err := service.GetActiveOrderByProductID(productID)
+		if err == nil && order != nil && order.OrderTime != nil {
+			orderTime := order.OrderTime.Add(15 * time.Minute)
+			response["payment_deadline"] = orderTime
+			response["payment_remaining_seconds"] = int(time.Until(orderTime).Seconds())
+			if time.Until(orderTime) < 0 {
+				response["payment_expired"] = true
+			} else {
+				response["payment_expired"] = false
+			}
 		}
 	}
 

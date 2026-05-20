@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"go.uber.org/zap"
 	"voucher-platform/config"
 	"voucher-platform/model"
 	"voucher-platform/repository"
@@ -97,6 +98,7 @@ func CloseExpiredOrders() error {
 			tx.Rollback()
 			return err
 		}
+		fmt.Println("bbbbb")
 		product.Status = 1
 		err = tx.Save(product).Error
 		if err != nil {
@@ -187,6 +189,7 @@ func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, e
 	}
 
 	orderNo := util.GenerateOrderNo()
+	now := time.Now()
 	order := &model.Order{
 		OrderNo:             orderNo,
 		ProductID:           product.ID,
@@ -200,7 +203,8 @@ func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, e
 		BuyerPhone:          buyer.Phone,
 		Status:              ORDER_STATUS_UNPAID,
 		Price:               int64(listing.SellingPrice * 100),
-		ExpiredAt:           time.Now().Add(15 * time.Minute),
+		ExpiredAt:           now.Add(15 * time.Minute),
+		OrderTime:           &now,
 	}
 
 	err = tx.Create(order).Error
@@ -219,36 +223,84 @@ func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, e
 }
 
 func UploadVoucher(orderNo string, paymentVoucher string, buyerID uint64) error {
+	util.GetLogger().Info("UploadVoucher - 开始上传凭证",
+		util.StringField("order_no", orderNo),
+		util.Uint64Field("buyer_id", buyerID))
+
 	order, err := repository.GetOrderByOrderNo(orderNo)
 	if err != nil {
+		util.GetLogger().Error("UploadVoucher - 查询订单失败", zap.Error(err),
+			util.StringField("order_no", orderNo))
 		return err
 	}
+	util.GetLogger().Info("UploadVoucher - 查询订单成功",
+		util.StringField("order_no", order.OrderNo),
+		util.Uint64Field("buyer_id", uint64(order.BuyerID)),
+		util.IntField("status", order.Status))
 
 	if uint64(order.BuyerID) != buyerID {
+		util.GetLogger().Error("UploadVoucher - 权限验证失败",
+			util.StringField("order_no", orderNo),
+			util.Uint64Field("order_buyer_id", uint64(order.BuyerID)),
+			util.Uint64Field("request_buyer_id", buyerID))
 		return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
 	}
+	util.GetLogger().Info("UploadVoucher - 权限验证成功",
+		util.StringField("order_no", orderNo),
+		util.Uint64Field("buyer_id", buyerID))
 
 	if order.Status != ORDER_STATUS_UNPAID {
+		util.GetLogger().Error("UploadVoucher - 订单状态验证失败",
+			util.StringField("order_no", orderNo),
+			util.IntField("current_status", order.Status),
+			util.IntField("expected_status", ORDER_STATUS_UNPAID))
 		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确")
 	}
+	util.GetLogger().Info("UploadVoucher - 订单状态验证成功",
+		util.StringField("order_no", orderNo),
+		util.IntField("status", order.Status))
 
 	order.PaymentVoucher = paymentVoucher
 	order.Status = ORDER_STATUS_PAID
 
-	return repository.UpdateOrder(order)
-}
-
-func ConfirmOrder(orderNo string, sellerID uint64) error {
-	order, err := repository.GetOrderByOrderNo(orderNo)
+	err = repository.UpdateOrder(order)
 	if err != nil {
+		util.GetLogger().Error("UploadVoucher - 更新订单失败", zap.Error(err),
+			util.StringField("order_no", orderNo))
 		return err
 	}
 
-	if uint64(order.SellerID) != sellerID {
+	util.GetLogger().Info("UploadVoucher - 更新订单成功",
+		util.StringField("order_no", orderNo),
+		util.IntField("new_status", ORDER_STATUS_PAID))
+	return nil
+}
+
+func ConfirmOrder(orderNo string, sellerPhone string) error {
+	util.GetLogger().Info("ConfirmOrder - 开始确认订单",
+		util.StringField("order_no", orderNo),
+		util.StringField("seller_phone", sellerPhone))
+
+	order, err := repository.GetOrderByOrderNo(orderNo)
+	if err != nil {
+		util.GetLogger().Error("ConfirmOrder - 查询订单失败", zap.Error(err),
+			util.StringField("order_no", orderNo))
+		return err
+	}
+
+	if order.SellerPhone != sellerPhone {
+		util.GetLogger().Error("ConfirmOrder - 权限验证失败",
+			util.StringField("order_no", orderNo),
+			util.StringField("order_seller_phone", order.SellerPhone),
+			util.StringField("request_seller_phone", sellerPhone))
 		return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
 	}
 
 	if order.Status != ORDER_STATUS_PAID {
+		util.GetLogger().Error("ConfirmOrder - 订单状态验证失败",
+			util.StringField("order_no", orderNo),
+			util.IntField("current_status", order.Status),
+			util.IntField("expected_status", ORDER_STATUS_PAID))
 		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确")
 	}
 
@@ -280,6 +332,13 @@ func ConfirmOrder(orderNo string, sellerID uint64) error {
 		return err
 	}
 	product.Status = 0
+	product.OwnerID = order.BuyerID
+	product.OwnerPhone = order.BuyerPhone
+	util.GetLogger().Info("ConfirmOrder - 更新产品所有者",
+		util.StringField("order_no", orderNo),
+		util.Uint64Field("product_id", uint64(product.ID)),
+		util.Uint64Field("new_owner_id", uint64(product.OwnerID)),
+		util.StringField("new_owner_phone", product.OwnerPhone))
 	err = tx.Save(product).Error
 	if err != nil {
 		tx.Rollback()
@@ -298,6 +357,94 @@ func ConfirmOrder(orderNo string, sellerID uint64) error {
 	config.RedisClient.Del(ctx, redisKey)
 
 	tx.Commit()
+	util.GetLogger().Info("ConfirmOrder - 确认订单成功",
+		util.StringField("order_no", orderNo),
+		util.StringField("seller_phone", sellerPhone))
+	return nil
+}
+
+func SellerCancelOrder(orderNo string, sellerPhone string) error {
+	util.GetLogger().Info("SellerCancelOrder - 开始卖家取消订单",
+		util.StringField("order_no", orderNo),
+		util.StringField("seller_phone", sellerPhone))
+
+	order, err := repository.GetOrderByOrderNo(orderNo)
+	if err != nil {
+		util.GetLogger().Error("SellerCancelOrder - 查询订单失败", zap.Error(err),
+			util.StringField("order_no", orderNo))
+		return err
+	}
+	util.GetLogger().Info("SellerCancelOrder - 查询订单成功",
+		util.StringField("order_no", order.OrderNo),
+		util.StringField("seller_phone", order.SellerPhone),
+		util.IntField("status", order.Status))
+
+	if order.SellerPhone != sellerPhone {
+		util.GetLogger().Error("SellerCancelOrder - 权限验证失败",
+			util.StringField("order_no", orderNo),
+			util.StringField("order_seller_phone", order.SellerPhone),
+			util.StringField("request_seller_phone", sellerPhone))
+		return util.NewBizError(util.ErrCodeNoPermission, "无权操作此订单")
+	}
+	util.GetLogger().Info("SellerCancelOrder - 权限验证成功",
+		util.StringField("order_no", orderNo),
+		util.StringField("seller_phone", sellerPhone))
+
+	if order.Status != ORDER_STATUS_PAID {
+		util.GetLogger().Error("SellerCancelOrder - 订单状态验证失败",
+			util.StringField("order_no", orderNo),
+			util.IntField("current_status", order.Status),
+			util.IntField("expected_status", ORDER_STATUS_PAID))
+		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确")
+	}
+	util.GetLogger().Info("SellerCancelOrder - 订单状态验证成功",
+		util.StringField("order_no", orderNo),
+		util.IntField("status", order.Status))
+
+	tx := config.DB.Begin()
+
+	product, err := repository.GetProductByID(uint64(order.ProductID))
+	if err != nil {
+		util.GetLogger().Error("SellerCancelOrder - 获取商品失败", zap.Error(err),
+			util.StringField("order_no", orderNo),
+			zap.Uint("product_id", order.ProductID))
+		tx.Rollback()
+		return err
+	}
+	product.Status = 1
+	err = tx.Save(product).Error
+	if err != nil {
+		util.GetLogger().Error("SellerCancelOrder - 更新商品状态失败", zap.Error(err),
+			util.StringField("order_no", orderNo),
+			zap.Uint("product_id", product.ID))
+		tx.Rollback()
+		return err
+	}
+	util.GetLogger().Info("SellerCancelOrder - 更新商品状态成功",
+		util.StringField("order_no", orderNo),
+		zap.Uint("product_id", product.ID),
+		util.IntField("new_status", 1))
+
+	now := time.Now()
+	order.Status = ORDER_STATUS_UNPAID
+	order.ExpiredAt = now.Add(15 * time.Minute)
+	order.PaymentVoucher = ""
+	err = tx.Save(order).Error
+	if err != nil {
+		util.GetLogger().Error("SellerCancelOrder - 更新订单失败", zap.Error(err),
+			util.StringField("order_no", orderNo))
+		tx.Rollback()
+		return err
+	}
+	util.GetLogger().Info("SellerCancelOrder - 更新订单成功",
+		util.StringField("order_no", orderNo),
+		util.IntField("new_status", ORDER_STATUS_UNPAID),
+		zap.Time("expired_at", order.ExpiredAt))
+
+	tx.Commit()
+	util.GetLogger().Info("SellerCancelOrder - 卖家取消订单成功",
+		util.StringField("order_no", orderNo),
+		util.StringField("seller_phone", sellerPhone))
 	return nil
 }
 
@@ -397,4 +544,20 @@ func GetSellerOrdersByPhone(phone string, status *int, page, pageSize int) ([]mo
 
 func GetAllOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
 	return repository.GetAllOrdersByPhone(phone, status, page, pageSize)
+}
+
+func AdminGetOrders(orderNo, phone string, status *int, startTime, endTime *time.Time, page, pageSize int) ([]model.Order, int64, error) {
+	return repository.AdminGetOrders(orderNo, phone, status, startTime, endTime, page, pageSize)
+}
+
+func GetOrderByOrderNo(orderNo string) (*model.Order, error) {
+	return repository.GetOrderByOrderNo(orderNo)
+}
+
+func GetOrderStats() (map[string]int64, error) {
+	return repository.GetOrderStats()
+}
+
+func GetActiveOrderByProductID(productID uint64) (*model.Order, error) {
+	return repository.GetActiveOrderByProductID(productID)
 }

@@ -3,18 +3,24 @@ import type { AvatarProps } from '@nuxt/ui'
 export type UserStatus = 'subscribed' | 'unsubscribed' | 'bounced'
 export type SaleStatus = 'paid' | 'failed' | 'refunded'
 
-export type OrderStatus = 0 | 1 | 2 | 3
+export type {
+  Order,
+  OrderDetail,
+  OrderStats,
+  OrderListResponse,
+  OrderDetailResponse,
+  OrderStatsResponse,
+  OrderStatus
+} from './order'
 
-export interface Order {
-  id: number
-  orderNo: string
-  buyerPhone: string
-  sellerPhone: string
-  amount: number
-  status: OrderStatus
-  createdAt: string
-  paymentVoucher?: string
-}
+export {
+  ORDER_STATUS_UNPAID,
+  ORDER_STATUS_PAID,
+  ORDER_STATUS_COMPLETED,
+  ORDER_STATUS_CANCELLED,
+  ORDER_STATUS_TIMEOUT,
+  ORDER_STATUS_LABELS
+} from './order'
 
 export type AuditStatus = 'pending' | 'approved' | 'rejected'
 
@@ -35,16 +41,9 @@ export interface Merchant {
   PaymentCode: string
 }
 
-export interface User {
-  id: number
-  name: string
-  email: string
-  avatar?: AvatarProps
-  status: UserStatus
-  location: string
-}
-
 export { type User as MerchantUser, type UserStatus as MerchantUserStatus } from './user'
+export type { User } from './user'
+export type { USER_STATUS_BANNED, USER_STATUS_NORMAL, USER_STATUS_LABELS, AUTH_STATUS_UNVERIFIED, AUTH_STATUS_VERIFIED, AUTH_STATUS_LABELS } from './user'
 
 export interface Mail {
   id: number

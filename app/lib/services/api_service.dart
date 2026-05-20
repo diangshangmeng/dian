@@ -12,7 +12,6 @@ class ApiService {
       baseUrl: baseUrl,
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 10),
-      contentType: Headers.jsonContentType,
     ));
 
     _dio.interceptors.add(InterceptorsWrapper(
@@ -21,7 +20,10 @@ class ApiService {
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
-        options.headers['Content-Type'] = 'application/json';
+        // FormData会自动设置Content-Type，不要强制设置application/json
+        if (options.data is! FormData) {
+          options.headers['Content-Type'] = 'application/json';
+        }
         handler.next(options);
       },
       onResponse: (response, handler) {
@@ -163,7 +165,11 @@ class ApiService {
   }
 
   Future<Response> confirmOrder(String orderNo) async {
-    return await _dio.post('/api/order/confirm', data: {'orderNo': orderNo});
+    return await _dio.post('/api/order/confirm', data: {'order_no': orderNo});
+  }
+
+  Future<Response> sellerCancelOrder(String orderNo) async {
+    return await _dio.post('/api/order/seller-cancel', data: {'order_no': orderNo});
   }
 
   Future<Response> getMyAllOrders() async {

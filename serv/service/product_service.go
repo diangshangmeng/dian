@@ -72,7 +72,6 @@ func ResetProductToAvailable(productID uint64) error {
 		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
 	}
 	product.Status = 0
-	product.OrderTime = nil
 	product.PayTime = nil
 	product.LockReason = ""
 	return repository.UpdateProduct(product)
@@ -84,7 +83,6 @@ func PublishProduct(productID uint64) error {
 		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
 	}
 	product.Status = 1
-	product.OrderTime = nil
 	product.PayTime = nil
 	product.LockReason = ""
 	return repository.UpdateProduct(product)
@@ -96,7 +94,6 @@ func UnpublishProduct(productID uint64, reason string) error {
 		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
 	}
 	product.Status = 0
-	product.OrderTime = nil
 	product.PayTime = nil
 	product.LockReason = reason
 	return repository.UpdateProduct(product)
@@ -108,7 +105,6 @@ func UnlockProduct(productID uint64) error {
 		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
 	}
 	product.Status = 0
-	product.OrderTime = nil
 	product.PayTime = nil
 	product.LockReason = ""
 	return repository.UpdateProduct(product)

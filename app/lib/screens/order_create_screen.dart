@@ -51,7 +51,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
           'originalPrice': data['order']?['price'] ?? 0,
           'sellingPrice': data['order']?['price'] ?? 0,
         };
-        _sellerPaymentCode = data['seller_payment_code_image_url']?.toString() ?? '';
+        _sellerPaymentCode =
+            data['seller_payment_code_image_url']?.toString() ?? '';
         _isLoading = false;
       });
 
@@ -98,7 +99,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
   void _autoUploadVoucher(XFile image) async {
     BotToast.showLoading();
     try {
-      var uploadResponse = await ApiProvider.uploadOrderImage(image.path, _orderInfo!['orderNo']);
+      var uploadResponse = await ApiProvider.uploadOrderImage(
+          image.path, _orderInfo!['orderNo']);
       debugPrint('上传凭证响应: ${uploadResponse.data}');
 
       var responseData = uploadResponse.data as Map<String, dynamic>;
@@ -107,7 +109,7 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
 
       await ApiProvider.uploadVoucher({
         'order_no': _orderInfo!['orderNo'],
-        'voucher_url': voucherUrl,
+        'payment_voucher': voucherUrl,
       });
 
       BotToast.showText(text: '上传成功');
@@ -155,7 +157,9 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                             children: [
                               const Text(
                                 '请在规定时间内完成付款',
-                                style: TextStyle(fontSize: 16, color: AppTheme.textSecondary),
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    color: AppTheme.textSecondary),
                               ),
                               SizedBox(height: 12.h),
                               Text(
@@ -194,7 +198,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                                   SizedBox(width: 12.w),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           _orderInfo!['productTitle'] ?? '',
@@ -206,13 +211,15 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         SizedBox(height: 8.h),
-                                        if (_orderInfo!['originalPrice'] != null)
+                                        if (_orderInfo!['originalPrice'] !=
+                                            null)
                                           Text(
                                             '原价: ¥${(_orderInfo!['originalPrice'] as num) / 100}',
                                             style: const TextStyle(
                                               fontSize: 12,
                                               color: AppTheme.textTertiary,
-                                              decoration: TextDecoration.lineThrough,
+                                              decoration:
+                                                  TextDecoration.lineThrough,
                                             ),
                                           ),
                                       ],
@@ -224,7 +231,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                               const Divider(height: 1),
                               SizedBox(height: 16.h),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('订单号'),
                                   Text(_orderInfo!['orderNo']),
@@ -232,7 +240,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                               ),
                               SizedBox(height: 10.h),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('售价'),
                                   Text(
@@ -257,7 +266,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                           padding: EdgeInsets.all(16.w),
                           child: Column(
                             children: [
-                              const Text('卖家收款码', style: TextStyle(fontSize: 16)),
+                              const Text('卖家收款码',
+                                  style: TextStyle(fontSize: 16)),
                               SizedBox(height: 16.h),
                               GestureDetector(
                                 onLongPress: _savePaymentCode,
@@ -265,7 +275,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                                   width: 250.w,
                                   height: 250.h,
                                   decoration: BoxDecoration(
-                                    border: Border.all(color: AppTheme.borderColor),
+                                    border:
+                                        Border.all(color: AppTheme.borderColor),
                                     borderRadius: BorderRadius.circular(8.r),
                                   ),
                                   child: _sellerPaymentCode.isNotEmpty
@@ -281,7 +292,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                               SizedBox(height: 12.h),
                               const Text(
                                 '长按保存收款码',
-                                style: TextStyle(fontSize: 12, color: AppTheme.textTertiary),
+                                style: TextStyle(
+                                    fontSize: 12, color: AppTheme.textTertiary),
                               ),
                             ],
                           ),
@@ -301,7 +313,8 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                             ),
                             child: const Text(
                               '上传付款凭证',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.bold),
                             ),
                           ),
                         ),

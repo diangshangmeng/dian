@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"go.uber.org/zap"
 	"voucher-platform/service"
 	"voucher-platform/util"
 
@@ -25,18 +26,18 @@ type OrderListItem struct {
 }
 
 type OrderDetailItem struct {
-	ID                  uint64 `json:"id"`
+	ID                  uint   `json:"id"`
 	CreatedAt           string `json:"created_at"`
 	UpdatedAt           string `json:"updated_at"`
 	OrderNo             string `json:"order_no"`
-	ProductID           uint64 `json:"product_id"`
+	ProductID           uint   `json:"product_id"`
 	ProductTitle        string `json:"product_title"`
 	ProductDescription  string `json:"product_description"`
-	SellerID            uint64 `json:"seller_id"`
+	SellerID            uint   `json:"seller_id"`
 	SellerPhone         string `json:"seller_phone"`
 	ProductImageURL     string `json:"product_image_url"`
 	PaymentCodeImageURL string `json:"payment_code_image_url"`
-	BuyerID             uint64 `json:"buyer_id"`
+	BuyerID             uint   `json:"buyer_id"`
 	BuyerPhone          string `json:"buyer_phone"`
 	PaymentVoucher      string `json:"payment_voucher"`
 	Status              int    `json:"status"`
@@ -91,13 +92,13 @@ func CreateOrder(c *gin.Context) {
 
 	result := gin.H{
 		"order": gin.H{
-			"order_no":              order.OrderNo,
-			"product_title":         order.ProductTitle,
-			"product_description":   order.ProductDescription,
+			"order_no":               order.OrderNo,
+			"product_title":          order.ProductTitle,
+			"product_description":    order.ProductDescription,
 			"product_image_url":      order.ProductImageURL,
 			"payment_code_image_url": order.PaymentCodeImageURL,
-			"price":                 order.Price,
-			"expired_at":            order.ExpiredAt.Format(time.RFC3339),
+			"price":                  order.Price,
+			"expired_at":             order.ExpiredAt.Format(time.RFC3339),
 		},
 		"seller": gin.H{
 			"phone": seller.Phone,
@@ -108,29 +109,61 @@ func CreateOrder(c *gin.Context) {
 }
 
 func UploadVoucher(c *gin.Context) {
+	util.GetLogger().Info("UploadVoucher - 开始处理请求")
+
 	userID := c.MustGet("userID").(uint64)
 
 	var req struct {
 		OrderNo        string `json:"order_no" binding:"required"`
-		PaymentVoucher string `json:"payment_voucher" binding:"required"`
+		PaymentVoucher string `json:"payment_voucher"`
+		VoucherURL     string `json:"voucher_url"`
 	}
 
 	if err := c.ShouldBindJSON(&req); err != nil {
+		util.GetLogger().Error("UploadVoucher - 绑定参数失败", zap.Error(err))
 		util.ResponseError(c, 400, "参数错误")
 		return
 	}
 
-	err := service.UploadVoucher(req.OrderNo, req.PaymentVoucher, userID)
+	var voucherURL string
+	var usedField string
+	if req.PaymentVoucher != "" {
+		voucherURL = req.PaymentVoucher
+		usedField = "payment_voucher"
+	} else if req.VoucherURL != "" {
+		voucherURL = req.VoucherURL
+		usedField = "voucher_url"
+	} else {
+		util.GetLogger().Error("UploadVoucher - 缺少凭证URL参数",
+			util.StringField("order_no", req.OrderNo),
+			util.Uint64Field("user_id", userID))
+		util.ResponseError(c, 400, "缺少凭证URL参数")
+		return
+	}
+
+	util.GetLogger().Info("UploadVoucher - 参数绑定成功",
+		util.StringField("order_no", req.OrderNo),
+		util.Uint64Field("user_id", userID),
+		util.StringField("used_field", usedField),
+		util.StringField("voucher_url", voucherURL))
+
+	err := service.UploadVoucher(req.OrderNo, voucherURL, userID)
 	if err != nil {
+		util.GetLogger().Error("UploadVoucher - 上传凭证失败", zap.Error(err),
+			util.StringField("order_no", req.OrderNo),
+			util.Uint64Field("user_id", userID))
 		util.ResponseBizError(c, err)
 		return
 	}
 
+	util.GetLogger().Info("UploadVoucher - 上传凭证成功",
+		util.StringField("order_no", req.OrderNo),
+		util.Uint64Field("user_id", userID))
 	util.ResponseSuccess(c, nil)
 }
 
 func ConfirmOrder(c *gin.Context) {
-	userID := c.MustGet("userID").(uint64)
+	phone := c.MustGet("phone").(string)
 
 	var req struct {
 		OrderNo string `json:"order_no" binding:"required"`
@@ -141,12 +174,46 @@ func ConfirmOrder(c *gin.Context) {
 		return
 	}
 
-	err := service.ConfirmOrder(req.OrderNo, userID)
+	err := service.ConfirmOrder(req.OrderNo, phone)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
+	util.ResponseSuccess(c, nil)
+}
+
+func SellerCancelOrder(c *gin.Context) {
+	util.GetLogger().Info("SellerCancelOrder - 开始处理请求")
+
+	phone := c.MustGet("phone").(string)
+
+	var req struct {
+		OrderNo string `json:"order_no" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.GetLogger().Error("SellerCancelOrder - 绑定参数失败", zap.Error(err))
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	util.GetLogger().Info("SellerCancelOrder - 参数绑定成功",
+		util.StringField("order_no", req.OrderNo),
+		util.StringField("phone", phone))
+
+	err := service.SellerCancelOrder(req.OrderNo, phone)
+	if err != nil {
+		util.GetLogger().Error("SellerCancelOrder - 取消订单失败", zap.Error(err),
+			util.StringField("order_no", req.OrderNo),
+			util.StringField("phone", phone))
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.GetLogger().Info("SellerCancelOrder - 取消订单成功",
+		util.StringField("order_no", req.OrderNo),
+		util.StringField("phone", phone))
 	util.ResponseSuccess(c, nil)
 }
 
@@ -281,14 +348,14 @@ func GetOrderDetail(c *gin.Context) {
 		CreatedAt:           order.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:           order.UpdatedAt.Format(time.RFC3339),
 		OrderNo:             order.OrderNo,
-		ProductID:           uint64(order.ProductID),
+		ProductID:           order.ProductID,
 		ProductTitle:        order.ProductTitle,
 		ProductDescription:  order.ProductDescription,
-		SellerID:            uint64(order.SellerID),
+		SellerID:            order.SellerID,
 		SellerPhone:         order.SellerPhone,
 		ProductImageURL:     order.ProductImageURL,
 		PaymentCodeImageURL: order.PaymentCodeImageURL,
-		BuyerID:             uint64(order.BuyerID),
+		BuyerID:             order.BuyerID,
 		BuyerPhone:          order.BuyerPhone,
 		PaymentVoucher:      order.PaymentVoucher,
 		Status:              order.Status,

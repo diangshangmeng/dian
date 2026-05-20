@@ -126,8 +126,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('手机号', style: TextStyle(fontSize: 14, color: Color(0xFF666666))),
-                        Text(_userInfo != null ? _maskPhone(_userInfo!['phone'] ?? '') : '',
+                        const Text('手机号',
+                            style: TextStyle(
+                                fontSize: 14, color: Color(0xFF666666))),
+                        Text(
+                            _userInfo != null
+                                ? _maskPhone(_userInfo!['phone'] ?? '')
+                                : '',
                             style: const TextStyle(fontSize: 16)),
                       ],
                     ),
@@ -135,9 +140,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('认证状态', style: TextStyle(fontSize: 14, color: Color(0xFF666666))),
+                        const Text('认证状态',
+                            style: TextStyle(
+                                fontSize: 14, color: Color(0xFF666666))),
                         Container(
-                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 12.w, vertical: 4.h),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(4.r),
                             color: _getAuthStatusColor().withValues(alpha: 0.1),
@@ -148,34 +156,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           ),
                         ),
                       ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 20.h),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Column(
-                  children: [
-                    ListTile(
-                      title: const Text('我的购买'),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () => context.push('/order/buy'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      title: const Text('我的卖出'),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () => context.push('/order/sell'),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      title: const Text('我的商品'),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () => context.push('/product/list'),
                     ),
                   ],
                 ),
@@ -192,7 +172,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       borderRadius: BorderRadius.circular(8.r),
                     ),
                   ),
-                  child: const Text('退出登录', style: TextStyle(color: Color(0xFFFF4D4F))),
+                  child: const Text('退出登录',
+                      style: TextStyle(color: Color(0xFFFF4D4F))),
                 ),
               ),
             ],

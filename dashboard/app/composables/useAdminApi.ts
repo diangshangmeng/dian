@@ -1,5 +1,5 @@
 import { apiRequest, type ApiError } from '~/utils/request'
-import type { ProductImageListResponse, ProductListResponse, PaymentCodeImageListResponse, PaymentCodeImage, UserSearchResponse, UserDetailResponse, ResetPasswordResponse } from '~/types'
+import type { ProductImageListResponse, ProductListResponse, PaymentCodeImageListResponse, PaymentCodeImage, UserSearchResponse, UserDetailResponse, ResetPasswordResponse, OrderListResponse, OrderDetailResponse, OrderStatsResponse } from '~/types'
 
 export const useAdminApi = () => {
   const { handleError } = useErrorHandler()
@@ -103,9 +103,21 @@ export const useAdminApi = () => {
   const getAllOrders = (params?: {
     page?: number
     page_size?: number
+    order_no?: string
+    phone?: string
     status?: number
+    start_time?: string
+    end_time?: string
   }) => {
-    return authenticatedRequest('GET', '/api/admin/order/list', params)
+    return authenticatedRequest<OrderListResponse>('GET', '/api/admin/order/list', params)
+  }
+
+  const getOrderDetail = (orderNo: string) => {
+    return authenticatedRequest<OrderDetailResponse>('GET', '/api/admin/order/detail', { order_no: orderNo })
+  }
+
+  const getOrderStats = () => {
+    return authenticatedRequest<OrderStatsResponse>('GET', '/api/admin/order/stats')
   }
 
   const cancelOrder = (orderNo: string) => {
@@ -248,6 +260,8 @@ export const useAdminApi = () => {
     unbanUser,
     resetUserPassword,
     getAllOrders,
+    getOrderDetail,
+    getOrderStats,
     cancelOrder,
     getCouponList,
     getCouponDetail,

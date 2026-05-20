@@ -54,7 +54,7 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
 
   void _buyNow() {
     if (_productInfo == null || _productInfo!.isEmpty) return;
-    context.push('/order/create?productId=${_productInfo!['ID']}');
+    context.push('/order/purchase?productId=${_productInfo!['ID']}');
   }
 
   @override

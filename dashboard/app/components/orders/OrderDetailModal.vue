@@ -1,38 +1,42 @@
 <script setup lang="ts">
-import type { Order } from '~/types'
+import type { OrderDetail } from '~/types/order'
+import { ORDER_STATUS_LABELS, ORDER_STATUS_UNPAID, ORDER_STATUS_PAID } from '~/types/order'
 
-const props = defineProps<{
-  order: Order | null
+interface Props {
+  order: OrderDetail | null
   open: boolean
-}>()
+}
+
+const props = defineProps<Props>()
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
-  'cancel': [orderId: number]
+  'cancel': [orderNo: string]
 }>()
 
-const statusConfig = {
-  0: { label: '待付款', color: 'warning' as const, description: '买家正在转账' },
-  1: { label: '待审核', color: 'info' as const, description: '买家已上传付款凭证，等待卖家确认' },
-  2: { label: '已完成', color: 'success' as const, description: '卖家已确认收款，券码已发放' },
-  3: { label: '已取消', color: 'neutral' as const, description: '订单超时未付款或买家主动取消' }
+function getStatusColor(status: number): 'warning' | 'info' | 'success' | 'neutral' | 'gray' {
+  switch (status) {
+    case ORDER_STATUS_UNPAID:
+      return 'warning'
+    case ORDER_STATUS_PAID:
+      return 'info'
+    case 2:
+      return 'success'
+    case 3:
+      return 'neutral'
+    case 4:
+      return 'gray'
+    default:
+      return 'neutral'
+  }
 }
 
-const statusInfo = computed(() => {
-  if (!props.order) return null
-  return statusConfig[props.order.status]
-})
-
-const canCancel = computed(() => {
-  if (!props.order) return false
-  return props.order.status === 0 || props.order.status === 1
-})
-
-function formatAmount(amount: number): string {
+function formatPrice(price: number): string {
+  const yuan = price / 100
   return new Intl.NumberFormat('zh-CN', {
     style: 'currency',
     currency: 'CNY'
-  }).format(amount)
+  }).format(yuan)
 }
 
 function handleClose() {
@@ -41,9 +45,14 @@ function handleClose() {
 
 function handleCancel() {
   if (props.order) {
-    emit('cancel', props.order.id)
+    emit('cancel', props.order.order_no)
   }
 }
+
+const canCancel = computed(() => {
+  if (!props.order) return false
+  return props.order.status === ORDER_STATUS_UNPAID || props.order.status === ORDER_STATUS_PAID
+})
 </script>
 
 <template>
@@ -58,60 +67,113 @@ function handleCancel() {
       <div v-if="order" class="space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="space-y-1">
-            <span class="text-sm text-default-500">订单号</span>
+            <span class="text-sm text-muted">订单号</span>
             <p class="font-medium font-mono">
-              {{ order.orderNo }}
+              {{ order.order_no }}
             </p>
           </div>
           <div class="space-y-1">
-            <span class="text-sm text-default-500">订单金额</span>
+            <span class="text-sm text-muted">订单金额</span>
             <p class="font-semibold text-lg">
-              {{ formatAmount(order.amount) }}
+              {{ formatPrice(order.price) }}
             </p>
           </div>
           <div class="space-y-1">
-            <span class="text-sm text-default-500">买家手机号</span>
+            <span class="text-sm text-muted">买家手机号</span>
             <p class="font-medium">
-              {{ order.buyerPhone }}
+              {{ order.buyer_phone }}
             </p>
           </div>
           <div class="space-y-1">
-            <span class="text-sm text-default-500">卖家手机号</span>
+            <span class="text-sm text-muted">卖家手机号</span>
             <p class="font-medium">
-              {{ order.sellerPhone }}
+              {{ order.seller_phone }}
             </p>
           </div>
         </div>
 
         <div class="space-y-1">
-          <span class="text-sm text-default-500">订单状态</span>
+          <span class="text-sm text-muted">订单状态</span>
           <div class="flex items-center gap-2">
-            <UBadge :color="statusInfo?.color" variant="subtle" size="lg">
-              {{ statusInfo?.label }}
+            <UBadge :color="getStatusColor(order.status)" variant="subtle" size="lg">
+              {{ ORDER_STATUS_LABELS[order.status] }}
             </UBadge>
-            <span class="text-sm text-default-500">{{ statusInfo?.description }}</span>
           </div>
         </div>
 
-        <div class="space-y-1">
-          <span class="text-sm text-default-500">下单时间</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-1">
+            <span class="text-sm text-muted">创建时间</span>
+            <p class="font-medium">
+              {{ order.created_at }}
+            </p>
+          </div>
+          <div class="space-y-1">
+            <span class="text-sm text-muted">更新时间</span>
+            <p class="font-medium">
+              {{ order.updated_at }}
+            </p>
+          </div>
+        </div>
+
+        <div v-if="order.expired_at" class="space-y-1">
+          <span class="text-sm text-muted">过期时间</span>
           <p class="font-medium">
-            {{ order.createdAt }}
+            {{ order.expired_at }}
           </p>
         </div>
 
-        <USeparator v-if="order.paymentVoucher" />
+        <USeparator />
 
-        <div v-if="order.paymentVoucher" class="space-y-3">
-          <h3 class="font-semibold text-lg">
-            付款凭证
-          </h3>
+        <div class="space-y-4">
+          <h3 class="font-semibold text-lg">商品信息</h3>
+          <div class="grid grid-cols-1 gap-4">
+            <div class="space-y-1">
+              <span class="text-sm text-muted">商品标题</span>
+              <p class="font-medium">
+                {{ order.product_title }}
+              </p>
+            </div>
+            <div v-if="order.product_description" class="space-y-1">
+              <span class="text-sm text-muted">商品描述</span>
+              <p class="font-medium">
+                {{ order.product_description }}
+              </p>
+            </div>
+            <div v-if="order.product_image_url" class="space-y-2">
+              <span class="text-sm text-muted">商品图片</span>
+              <div class="border border-default rounded-lg overflow-hidden">
+                <img
+                  :src="order.product_image_url"
+                  alt="商品图片"
+                  class="w-full h-auto object-contain max-h-48"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <USeparator />
+
+        <div v-if="order.payment_voucher" class="space-y-4">
+          <h3 class="font-semibold text-lg">付款凭证</h3>
           <div class="border border-default rounded-lg overflow-hidden">
             <img
-              :src="order.paymentVoucher"
+              :src="order.payment_voucher"
               alt="付款凭证"
-              class="w-full h-auto object-contain"
-            >
+              class="w-full h-auto object-contain max-h-64"
+            />
+          </div>
+        </div>
+
+        <div v-if="order.payment_code_image_url" class="space-y-4">
+          <h3 class="font-semibold text-lg">支付码</h3>
+          <div class="border border-default rounded-lg overflow-hidden">
+            <img
+              :src="order.payment_code_image_url"
+              alt="支付码"
+              class="w-full h-auto object-contain max-h-48"
+            />
           </div>
         </div>
 

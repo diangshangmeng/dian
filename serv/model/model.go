@@ -67,6 +67,7 @@ type Order struct {
 	Status              int       `gorm:"default:0"`
 	Price               int64
 	ExpiredAt           time.Time
+	OrderTime           *time.Time
 }
 
 type Admin struct {
@@ -107,7 +108,6 @@ type Product struct {
 	DisplayImageURL string `gorm:"size:2048"`
 	PaymentImageURL string `gorm:"size:2048"`
 	Status         int `gorm:"default:0"`
-	OrderTime      *time.Time
 	PayTime        *time.Time
 	LockReason     string
 }

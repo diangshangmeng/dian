@@ -78,6 +78,11 @@ class ApiProvider {
     return await api.confirmOrder(orderNo);
   }
 
+  static Future<Response> sellerCancelOrder(String orderNo) async {
+    ApiService api = await ApiService().init();
+    return await api.sellerCancelOrder(orderNo);
+  }
+
   static Future<Response> getMyBuyOrders() async {
     ApiService api = await ApiService().init();
     return await api.getMyBuyOrders();

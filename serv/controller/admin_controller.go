@@ -2,11 +2,47 @@ package controller
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"voucher-platform/service"
 	"voucher-platform/util"
 )
+
+type AdminOrderListItem struct {
+	ID                  uint   `json:"id"`
+	OrderNo             string `json:"order_no"`
+	ProductTitle        string `json:"product_title"`
+	SellerPhone         string `json:"seller_phone"`
+	BuyerPhone          string `json:"buyer_phone"`
+	Status              int    `json:"status"`
+	StatusText          string `json:"status_text"`
+	Price               int64  `json:"price"`
+	CreatedAt           string `json:"created_at"`
+	ExpiredAt           string `json:"expired_at"`
+	PaymentVoucher      string `json:"payment_voucher"`
+}
+
+type AdminOrderDetailItem struct {
+	ID                  uint   `json:"id"`
+	CreatedAt           string `json:"created_at"`
+	UpdatedAt           string `json:"updated_at"`
+	OrderNo             string `json:"order_no"`
+	ProductID           uint   `json:"product_id"`
+	ProductTitle        string `json:"product_title"`
+	ProductDescription  string `json:"product_description"`
+	SellerID            uint   `json:"seller_id"`
+	SellerPhone         string `json:"seller_phone"`
+	ProductImageURL     string `json:"product_image_url"`
+	PaymentCodeImageURL string `json:"payment_code_image_url"`
+	BuyerID             uint   `json:"buyer_id"`
+	BuyerPhone          string `json:"buyer_phone"`
+	PaymentVoucher      string `json:"payment_voucher"`
+	Status              int    `json:"status"`
+	StatusText          string `json:"status_text"`
+	Price               int64  `json:"price"`
+	ExpiredAt           string `json:"expired_at"`
+}
 
 func AdminLogin(c *gin.Context) {
 	var req struct {
@@ -167,20 +203,106 @@ func GetAllOrders(c *gin.Context) {
 		}
 	}
 
-	orders, total, err := service.GetAllOrders(page, pageSize)
+	orderNo := c.Query("order_no")
+	phone := c.Query("phone")
+	
+	var status *int
+	if s := c.Query("status"); s != "" {
+		if parsed, err := strconv.Atoi(s); err == nil && parsed >= 0 {
+			status = &parsed
+		}
+	}
+
+	var startTime, endTime *time.Time
+	if st := c.Query("start_time"); st != "" {
+		if t, err := time.Parse(time.RFC3339, st); err == nil {
+			startTime = &t
+		}
+	}
+	if et := c.Query("end_time"); et != "" {
+		if t, err := time.Parse(time.RFC3339, et); err == nil {
+			endTime = &t
+		}
+	}
+
+	orders, total, err := service.AdminGetOrders(orderNo, phone, status, startTime, endTime, page, pageSize)
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
 	}
 
+	orderItems := make([]AdminOrderListItem, 0, len(orders))
+	for _, order := range orders {
+		orderItems = append(orderItems, AdminOrderListItem{
+			ID:             order.ID,
+			OrderNo:        order.OrderNo,
+			ProductTitle:   order.ProductTitle,
+			SellerPhone:    order.SellerPhone,
+			BuyerPhone:     order.BuyerPhone,
+			Status:         order.Status,
+			StatusText:     GetStatusText(order.Status),
+			Price:          order.Price,
+			CreatedAt:      order.CreatedAt.Format(time.RFC3339),
+			ExpiredAt:      order.ExpiredAt.Format(time.RFC3339),
+			PaymentVoucher: order.PaymentVoucher,
+		})
+	}
+
 	result := gin.H{
-		"orders":    orders,
+		"orders":    orderItems,
 		"total":     total,
 		"page":      page,
 		"page_size": pageSize,
 	}
 
 	util.ResponseSuccess(c, result)
+}
+
+func AdminGetOrderDetail(c *gin.Context) {
+	orderNo := c.Query("order_no")
+	if orderNo == "" {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	order, err := service.GetOrderByOrderNo(orderNo)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	orderDetail := AdminOrderDetailItem{
+		ID:                  order.ID,
+		CreatedAt:           order.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:           order.UpdatedAt.Format(time.RFC3339),
+		OrderNo:             order.OrderNo,
+		ProductID:           order.ProductID,
+		ProductTitle:        order.ProductTitle,
+		ProductDescription:  order.ProductDescription,
+		SellerID:            order.SellerID,
+		SellerPhone:         order.SellerPhone,
+		ProductImageURL:     order.ProductImageURL,
+		PaymentCodeImageURL: order.PaymentCodeImageURL,
+		BuyerID:             order.BuyerID,
+		BuyerPhone:          order.BuyerPhone,
+		PaymentVoucher:      order.PaymentVoucher,
+		Status:              order.Status,
+		StatusText:          GetStatusText(order.Status),
+		Price:               order.Price,
+		ExpiredAt:           order.ExpiredAt.Format(time.RFC3339),
+	}
+
+	util.ResponseSuccess(c, orderDetail)
+}
+
+func GetOrderStats(c *gin.Context) {
+	stats, err := service.GetOrderStats()
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, stats)
 }
 
 func AdminCancelOrder(c *gin.Context) {

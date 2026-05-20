@@ -46,7 +46,7 @@ func LoadConfig() error {
 		RedisPassword:   getEnv("REDIS_PASSWORD", ""),
 		RedisDB:         getEnvAsInt("REDIS_DB", 0),
 		JWTSecret:       getEnv("JWT_SECRET", "voucher_platform_jwt_secret_key_2024"),
-		JWTExpireHours:  getEnvAsInt("JWT_EXPIRE_HOURS", 24),
+		JWTExpireHours:  getEnvAsInt("JWT_EXPIRE_HOURS", 168),
 		SMSAccessKeyID:  getEnv("SMS_ACCESS_KEY_ID", ""),
 		SMSAccessKeySecret: getEnv("SMS_ACCESS_KEY_SECRET", ""),
 		ImageUploadPath: getEnv("IMAGE_UPLOAD_PATH", "./uploads"),

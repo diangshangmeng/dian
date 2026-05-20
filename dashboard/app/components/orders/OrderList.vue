@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { h, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
-import type { Order, OrderStatus } from '~/types'
+import type { Order } from '~/types/order'
+import { ORDER_STATUS_LABELS, ORDER_STATUS_UNPAID, ORDER_STATUS_PAID, ORDER_STATUS_COMPLETED, ORDER_STATUS_CANCELLED, ORDER_STATUS_TIMEOUT } from '~/types/order'
 
 interface Props {
   orders: Order[]
@@ -18,51 +19,71 @@ const emit = defineEmits<{
 const UBadge = resolveComponent('UBadge')
 const UButton = resolveComponent('UButton')
 
-const statusConfig = {
-  0: { label: '待付款', color: 'warning' as const },
-  1: { label: '待审核', color: 'info' as const },
-  2: { label: '已完成', color: 'success' as const },
-  3: { label: '已取消', color: 'neutral' as const }
+function getStatusColor(status: number): 'warning' | 'info' | 'success' | 'neutral' | 'gray' {
+  switch (status) {
+    case ORDER_STATUS_UNPAID:
+      return 'warning'
+    case ORDER_STATUS_PAID:
+      return 'info'
+    case ORDER_STATUS_COMPLETED:
+      return 'success'
+    case ORDER_STATUS_CANCELLED:
+      return 'neutral'
+    case ORDER_STATUS_TIMEOUT:
+      return 'gray'
+    default:
+      return 'neutral'
+  }
 }
 
 const columns: TableColumn<Order>[] = [
   {
-    accessorKey: 'orderNo',
+    accessorKey: 'order_no',
     header: '订单号',
     cell: ({ row }) => {
-      return h('span', { class: 'font-mono text-sm' }, row.getValue('orderNo'))
+      return h('span', { class: 'font-mono text-sm' }, row.getValue('order_no'))
     }
   },
   {
-    accessorKey: 'buyerPhone',
+    accessorKey: 'product_title',
+    header: '商品标题'
+  },
+  {
+    accessorKey: 'buyer_phone',
     header: '买家手机号'
   },
   {
-    accessorKey: 'sellerPhone',
+    accessorKey: 'seller_phone',
     header: '卖家手机号'
   },
   {
-    accessorKey: 'amount',
+    accessorKey: 'price',
     header: '金额',
     cell: ({ row }) => {
-      const amount = Number.parseFloat(row.getValue('amount'))
-      return h('span', { class: 'font-semibold text-lg' }, `¥${amount.toFixed(2)}`)
+      const price = Number.parseInt(row.getValue('price').toString()) / 100
+      return h('span', { class: 'font-semibold text-lg' }, `¥${price.toFixed(2)}`)
     }
   },
   {
     accessorKey: 'status',
     header: '状态',
     cell: ({ row }) => {
-      const status = row.getValue('status') as OrderStatus
-      const config = statusConfig[status]
-      return h(UBadge, { variant: 'subtle', color: config.color }, () => config.label)
+      const status = row.getValue('status') as number
+      return h(
+        UBadge,
+        {
+          variant: 'subtle',
+          color: getStatusColor(status)
+        },
+        () => ORDER_STATUS_LABELS[status] || '未知'
+      )
     }
   },
   {
-    accessorKey: 'createdAt',
-    header: '下单时间',
+    accessorKey: 'created_at',
+    header: '创建时间',
     cell: ({ row }) => {
-      return h('span', { class: 'text-gray-600' }, row.getValue('createdAt'))
+      return h('span', { class: 'text-gray-600' }, row.getValue('created_at'))
     }
   },
   {
@@ -70,7 +91,7 @@ const columns: TableColumn<Order>[] = [
     header: '操作',
     cell: ({ row }) => {
       const order = row.original
-      const canCancel = order.status === 0 || order.status === 1
+      const canCancel = order.status === ORDER_STATUS_UNPAID || order.status === ORDER_STATUS_PAID
       return h('div', { class: 'flex items-center justify-center gap-2' }, [
         h(
           UButton,

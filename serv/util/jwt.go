@@ -7,10 +7,11 @@ import (
 	"voucher-platform/config"
 )
 
-func GenerateToken(userID uint64, phone string) (string, error) {
+func GenerateToken(userID uint64, phone string, cityID uint) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id": userID,
 		"phone":   phone,
+		"city_id": cityID,
 		"exp":     time.Now().Add(time.Hour * time.Duration(config.AppConfig.JWTExpireHours)).Unix(),
 	}
 

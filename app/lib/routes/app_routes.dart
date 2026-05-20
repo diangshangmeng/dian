@@ -9,6 +9,7 @@ import '../screens/home_screen.dart';
 import '../screens/coupon_detail_screen.dart';
 import '../screens/order_create_screen.dart';
 import '../screens/order_detail_screen.dart';
+import '../screens/order_purchase_screen.dart';
 import '../screens/order_buy_list_screen.dart';
 import '../screens/order_sell_list_screen.dart';
 import '../screens/orders_screen.dart';
@@ -59,6 +60,12 @@ class AppRoutes {
       GoRoute(
         path: '/order/create',
         builder: (context, state) => OrderCreateScreen(
+          productId: state.uri.queryParameters['productId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/order/purchase',
+        builder: (context, state) => OrderPurchaseScreen(
           productId: state.uri.queryParameters['productId'] ?? '',
         ),
       ),

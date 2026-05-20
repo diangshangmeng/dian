@@ -56,7 +56,7 @@ func Login(phone, password string) (string, *model.User, error) {
 		return "", nil, util.NewBizError(util.ErrCodePasswordError, "密码错误")
 	}
 
-	token, err := util.GenerateToken(uint64(user.ID), user.Phone)
+	token, err := util.GenerateToken(uint64(user.ID), user.Phone, user.CityID)
 	if err != nil {
 		return "", nil, err
 	}
