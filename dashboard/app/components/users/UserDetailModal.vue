@@ -4,7 +4,9 @@ import {
   USER_STATUS_BANNED,
   USER_STATUS_NORMAL,
   AUTH_STATUS_UNVERIFIED,
+  AUTH_STATUS_PENDING,
   AUTH_STATUS_VERIFIED,
+  AUTH_STATUS_REJECTED,
   USER_STATUS_LABELS,
   AUTH_STATUS_LABELS
 } from '~/types/user'
@@ -19,6 +21,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
+  edit: []
 }>()
 
 function formatDate(dateStr: string): string {
@@ -40,8 +43,12 @@ function getAuthStatusColor(status: number) {
   switch (status) {
     case AUTH_STATUS_UNVERIFIED:
       return 'neutral'
+    case AUTH_STATUS_PENDING:
+      return 'warning'
     case AUTH_STATUS_VERIFIED:
       return 'success'
+    case AUTH_STATUS_REJECTED:
+      return 'error'
     default:
       return 'neutral'
   }
@@ -179,6 +186,9 @@ function getAuthStatusColor(status: number) {
 
     <template #footer>
       <div class="flex justify-end gap-3">
+        <UButton variant="outline" color="primary" @click="emit('edit')">
+          编辑
+        </UButton>
         <UButton variant="subtle" color="neutral" @click="emit('update:open', false)">
           关闭
         </UButton>

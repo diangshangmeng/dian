@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bot_toast/bot_toast.dart';
 
+import '../config/env.dart';
 import '../services/api_provider.dart';
 import '../utils/theme.dart';
 
@@ -48,8 +49,7 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
 
   String _getFullImageUrl(String? url) {
     if (url == null || url.isEmpty) return '';
-    const baseUrl = 'http://192.168.1.15:8080';
-    return url.startsWith('http') ? url : '$baseUrl$url';
+    return url.startsWith('http') ? url : '${Env.apiBaseUrl}$url';
   }
 
   void _buyNow() {

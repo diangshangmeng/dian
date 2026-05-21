@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../config/env.dart';
 import '../services/api_provider.dart';
 
 class AuthScreen extends StatefulWidget {
@@ -15,7 +16,6 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final ImagePicker _picker = ImagePicker();
-  static const String baseUrl = 'http://192.168.1.15:8080';
 
   int _authStatus = 0;
   String _rejectReason = '';
@@ -184,7 +184,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildUploadArea(String url, String label, String type) {
     String displayUrl = url;
     if (url.isNotEmpty && !url.startsWith('http')) {
-      displayUrl = '$baseUrl$url';
+      displayUrl = '${Env.apiBaseUrl}$url';
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

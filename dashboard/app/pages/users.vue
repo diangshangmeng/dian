@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import type { User } from '~/types/user'
 import { USER_STATUS_BANNED } from '~/types/user'
+import UserList from '~/components/users/UserList.vue'
+import UserDetailModal from '~/components/users/UserDetailModal.vue'
+import UserStatusModal from '~/components/users/UserStatusModal.vue'
+import ResetPasswordModal from '~/components/users/ResetPasswordModal.vue'
+import UserEditModal from '~/components/users/UserEditModal.vue'
 
 const toast = useToast()
-const { searchUser, banUser, unbanUser, resetUserPassword } = useAdminApi()
+const { searchUser, banUser, unbanUser, updateUser, resetUserPassword } = useAdminApi()
 const { handleError } = useErrorHandler()
 
 const searchQuery = ref('')
@@ -15,6 +20,7 @@ const detailModalOpen = ref(false)
 const statusModalOpen = ref(false)
 const statusModalAction = ref<'disable' | 'enable'>('disable')
 const resetPasswordModalOpen = ref(false)
+const editModalOpen = ref(false)
 
 const statusOptions = [
   { label: '全部状态', value: 'all' },
@@ -34,15 +40,15 @@ async function loadUsers() {
       page: currentPage.value,
       page_size: pageSize.value
     }
-    
+
     if (statusFilter.value !== 'all') {
       params.status = parseInt(statusFilter.value)
     }
-    
+
     if (searchQuery.value) {
       params.phone = searchQuery.value
     }
-    
+
     const response = await searchUser(params)
     usersData.value = response.data.users
     totalUsers.value = response.data.total
@@ -110,6 +116,21 @@ async function handleResetPasswordSuccess(password: string) {
   await loadUsers()
 }
 
+function handleEdit(user: User) {
+  selectedUser.value = user
+  editModalOpen.value = true
+}
+
+function handleDetailEdit() {
+  editModalOpen.value = true
+}
+
+async function handleUserUpdated(updatedUser: User) {
+  await loadUsers()
+  editModalOpen.value = false
+  detailModalOpen.value = false
+}
+
 function handlePageChange(page: number) {
   currentPage.value = page
 }
@@ -148,11 +169,12 @@ function handlePageChange(page: number) {
           :users="users"
           :loading="isLoading"
           @view-detail="handleViewDetail"
+          @edit="handleEdit"
           @disable="handleDisable"
           @enable="handleEnable"
           @reset-password="handleResetPassword"
         />
-        
+
         <div v-if="totalUsers > 0" class="flex items-center justify-between px-4 py-4 border-t border-default">
           <div class="text-sm text-gray-600">
             共 {{ totalUsers }} 条记录
@@ -174,6 +196,7 @@ function handlePageChange(page: number) {
   <UserDetailModal
     v-model:open="detailModalOpen"
     :user="selectedUser"
+    @edit="handleDetailEdit"
   />
 
   <UserStatusModal
@@ -187,5 +210,11 @@ function handlePageChange(page: number) {
     v-model:open="resetPasswordModalOpen"
     :user="selectedUser"
     @success="handleResetPasswordSuccess"
+  />
+
+  <UserEditModal
+    v-model:open="editModalOpen"
+    :user="selectedUser"
+    @updated="handleUserUpdated"
   />
 </template>

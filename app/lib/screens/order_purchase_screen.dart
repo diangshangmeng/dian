@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../config/env.dart';
 import '../services/api_provider.dart';
 import '../utils/theme.dart';
 
@@ -19,7 +20,6 @@ class OrderPurchaseScreen extends StatefulWidget {
 
 class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
   final ImagePicker _picker = ImagePicker();
-  static const String baseUrl = 'http://192.168.1.15:8080';
 
   Map<String, dynamic>? _productInfo;
   Map<String, dynamic>? _orderInfo;
@@ -227,7 +227,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
 
   String _getFullImageUrl(String? url) {
     if (url == null || url.isEmpty) return '';
-    return url.startsWith('http') ? url : '$baseUrl$url';
+    return url.startsWith('http') ? url : '${Env.apiBaseUrl}$url';
   }
 
   Widget _buildProductInfo() {

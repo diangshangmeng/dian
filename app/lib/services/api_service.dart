@@ -2,16 +2,29 @@ import 'package:dio/dio.dart';
 import 'package:bot_toast/bot_toast.dart';
 
 import '../utils/storage.dart';
+import '../config/env.dart';
 
 class ApiService {
   late Dio _dio;
-  final String baseUrl = 'http://192.168.1.15:8080';
+  bool _isInitialized = false;
+  
+  static final ApiService _instance = ApiService._internal();
+  
+  factory ApiService() {
+    return _instance;
+  }
+  
+  ApiService._internal();
 
   Future<ApiService> init() async {
+    if (_isInitialized) {
+      return this;
+    }
+    
     _dio = Dio(BaseOptions(
-      baseUrl: baseUrl,
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      baseUrl: Env.apiBaseUrl,
+      connectTimeout: Env.connectTimeout,
+      receiveTimeout: Env.receiveTimeout,
     ));
 
     _dio.interceptors.add(InterceptorsWrapper(
@@ -50,6 +63,8 @@ class ApiService {
         handler.next(error);
       },
     ));
+    
+    _isInitialized = true;
 
     return this;
   }

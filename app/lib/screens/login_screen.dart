@@ -2,99 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bot_toast/bot_toast.dart';
+import 'package:get/get.dart';
 
-import '../services/api_provider.dart';
+import '../viewmodels/auth_viewmodel.dart';
 import '../utils/storage.dart';
 import '../utils/theme.dart';
 
-
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  bool _isLoading = false;
-  bool _showPassword = false;
-
-  void _login() async {
-    String phone = _phoneController.text.trim();
-    String password = _passwordController.text.trim();
-
-    if (phone.length != 11) {
-      BotToast.showText(text: '请输入正确的手机号');
-      return;
-    }
-
-    if (password.length < 6) {
-      BotToast.showText(text: '密码长度不能少于6位');
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      var response = await ApiProvider.login(phone, password);
-      var responseData = response.data as Map<String, dynamic>;
-      
-      debugPrint('登录响应数据: $responseData');
-      
-      int code = responseData['code'] ?? 0;
-      if (code != 0) {
-        String message = responseData['message'] ?? '登录失败';
-        BotToast.showText(text: message);
-        return;
-      }
-      
-      var data = responseData['data'] as Map<String, dynamic>? ?? {};
-      String token = data['token']?.toString() ?? '';
-      var userInfoMap = data['userInfo'] as Map<String, dynamic>? ?? {};
-      
-      if (token.isEmpty) {
-        BotToast.showText(text: '登录失败：未获取到令牌');
-        return;
-      }
-      
-      StorageUtil.setToken(token);
-      StorageUtil.setUserInfo(userInfoMap);
-
-      int authStatus = userInfoMap['authStatus'] ?? 0;
-      StorageUtil.setAuthStatus(authStatus);
-
-      debugPrint('authStatus: $authStatus');
-
-      BotToast.showText(text: '登录成功');
-
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      if (!mounted) return;
-
-      if (authStatus == 2) {
-        context.go('/home');
-      } else if (authStatus == 1) {
-        context.go('/auth/pending');
-      } else {
-        context.go('/auth');
-      }
-    } catch (e) {
-      debugPrint('登录错误: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final AuthViewModel viewModel = Get.find<AuthViewModel>();
+    bool showPassword = false;
+
+    void handleLogin() async {
+      bool success = await viewModel.login();
+      
+      if (success) {
+        BotToast.showText(text: '登录成功');
+        await Future.delayed(const Duration(milliseconds: 500));
+        
+        int authStatus = StorageUtil.getAuthStatus();
+        
+        if (authStatus == 2) {
+          context.go('/home');
+        } else if (authStatus == 1) {
+          context.go('/auth/pending');
+        } else {
+          context.go('/auth');
+        }
+      } else if (viewModel.errorMessage.value.isNotEmpty) {
+        BotToast.showText(text: viewModel.errorMessage.value);
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       body: SafeArea(
@@ -201,7 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             Expanded(
                               child: TextField(
-                                controller: _phoneController,
+                                onChanged: (value) => viewModel.phone.value = value,
                                 keyboardType: TextInputType.phone,
                                 maxLength: 11,
                                 decoration: InputDecoration(
@@ -237,37 +179,39 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(height: 16.h),
                       
                       // 密码输入
-                      TextField(
-                        controller: _passwordController,
-                        keyboardType: TextInputType.text,
-                        obscureText: !_showPassword,
-                        decoration: InputDecoration(
-                          hintText: '请输入密码',
-                          hintStyle: const TextStyle(color: AppTheme.textTertiary),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.borderColor),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
-                          ),
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 16.w,
-                            vertical: 16.h,
-                          ),
-                          filled: true,
-                          fillColor: AppTheme.bgTertiary,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _showPassword ? Icons.visibility : Icons.visibility_off,
-                              color: AppTheme.textTertiary,
+                      StatefulBuilder(
+                        builder: (context, setState) => TextField(
+                          onChanged: (value) => viewModel.password.value = value,
+                          keyboardType: TextInputType.text,
+                          obscureText: !showPassword,
+                          decoration: InputDecoration(
+                            hintText: '请输入密码',
+                            hintStyle: const TextStyle(color: AppTheme.textTertiary),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                              borderSide: const BorderSide(color: AppTheme.borderColor),
                             ),
-                            onPressed: () {
-                              setState(() {
-                                _showPassword = !_showPassword;
-                              });
-                            },
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                              borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
+                            ),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16.w,
+                              vertical: 16.h,
+                            ),
+                            filled: true,
+                            fillColor: AppTheme.bgTertiary,
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                showPassword ? Icons.visibility : Icons.visibility_off,
+                                color: AppTheme.textTertiary,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  showPassword = !showPassword;
+                                });
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -277,8 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         width: double.infinity,
                         height: 52.h,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _login,
+                        child: Obx(() => ElevatedButton(
+                          onPressed: viewModel.isLoading.value ? null : handleLogin,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryBlue,
                             foregroundColor: Colors.white,
@@ -287,13 +231,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             elevation: 0,
                           ),
-                          child: _isLoading
+                          child: viewModel.isLoading.value
                               ? const CircularProgressIndicator(color: Colors.white)
                               : const Text(
                                   '登录',
                                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                                 ),
-                        ),
+                        )),
                       ),
                     ],
                   ),

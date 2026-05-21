@@ -80,6 +80,7 @@ func main() {
 		admin.POST("/user/unban", controller.UnbanUser)
 		admin.POST("/user/setStatus", controller.SetUserStatus)
 		admin.POST("/user/reset-pwd", controller.ResetUserPassword)
+		admin.PUT("/user/update", controller.UpdateUser)
 		admin.GET("/order/list", controller.GetAllOrders)
 		admin.GET("/order/detail", controller.AdminGetOrderDetail)
 		admin.GET("/order/stats", controller.GetOrderStats)

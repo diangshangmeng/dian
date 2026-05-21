@@ -94,6 +94,13 @@ export const useAdminApi = () => {
     })
   }
 
+  const updateUser = (userId: number, data: Record<string, any>) => {
+    return authenticatedRequest<User>('PUT', '/api/admin/user/update', {
+      user_id: userId,
+      ...data
+    })
+  }
+
   const resetUserPassword = (userId: number) => {
     return authenticatedRequest<ResetPasswordResponse>('POST', '/api/admin/user/reset-pwd', {
       user_id: userId
@@ -258,6 +265,7 @@ export const useAdminApi = () => {
     setUserStatus,
     banUser,
     unbanUser,
+    updateUser,
     resetUserPassword,
     getAllOrders,
     getOrderDetail,

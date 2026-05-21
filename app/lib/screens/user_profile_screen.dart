@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../services/api_provider.dart';
 import '../utils/storage.dart';
-import '../utils/theme.dart';
+import '../widgets/common/app_bottom_navigation_bar.dart';
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({super.key});
@@ -180,47 +180,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 3,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home, size: 24),
-            label: '首页',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.card_giftcard, size: 24),
-            label: '商品',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_cart, size: 24),
-            label: '订单',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person, size: 24),
-            label: '我的',
-          ),
-        ],
-        selectedItemColor: AppTheme.primaryBlue,
-        unselectedItemColor: AppTheme.textSecondary,
-        selectedFontSize: 12,
-        unselectedFontSize: 12,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              context.go('/home');
-              break;
-            case 1:
-              context.go('/product/list');
-              break;
-            case 2:
-              context.go('/orders');
-              break;
-            case 3:
-              context.go('/user/profile');
-              break;
-          }
-        },
-      ),
+      bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 3),
     );
   }
 }

@@ -478,3 +478,30 @@ func UnbanUser(c *gin.Context) {
 
 	util.ResponseMessage(c, "解封成功")
 }
+
+func UpdateUser(c *gin.Context) {
+	var req struct {
+		UserID          uint64  `json:"user_id" binding:"required"`
+		CityID          *uint   `json:"city_id"`
+		Status          *int    `json:"status"`
+		AuthStatus      *int    `json:"auth_status"`
+		AuditRemark     string  `json:"audit_remark"`
+		IDCardFront     string  `json:"id_card_front"`
+		IDCardBack      string  `json:"id_card_back"`
+		BusinessLicense string  `json:"business_license"`
+		PaymentCode     string  `json:"payment_code"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	user, err := service.UpdateUser(req.UserID, req.CityID, req.Status, req.AuthStatus, req.AuditRemark, req.IDCardFront, req.IDCardBack, req.BusinessLicense, req.PaymentCode)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseSuccess(c, user)
+}

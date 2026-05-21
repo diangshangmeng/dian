@@ -7,12 +7,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'routes/app_routes.dart';
 import 'utils/storage.dart';
 import 'utils/theme.dart';
+import 'services/api_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   await Hive.initFlutter();
   await StorageUtil.init();
+  await ApiProvider.init();
   
   runApp(const MyApp());
 }

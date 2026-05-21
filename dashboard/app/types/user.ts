@@ -1,6 +1,6 @@
 export type UserStatus = 'banned' | 'normal'
 
-export type AuthStatus = 'unverified' | 'verified'
+export type AuthStatus = 'unverified' | 'pending' | 'verified' | 'rejected'
 
 export interface User {
   id: number
@@ -22,7 +22,9 @@ export const USER_STATUS_BANNED = 0
 export const USER_STATUS_NORMAL = 1
 
 export const AUTH_STATUS_UNVERIFIED = 0
-export const AUTH_STATUS_VERIFIED = 1
+export const AUTH_STATUS_PENDING = 1
+export const AUTH_STATUS_VERIFIED = 2
+export const AUTH_STATUS_REJECTED = 3
 
 export const USER_STATUS_LABELS: Record<number, string> = {
   [USER_STATUS_BANNED]: '封禁',
@@ -31,7 +33,9 @@ export const USER_STATUS_LABELS: Record<number, string> = {
 
 export const AUTH_STATUS_LABELS: Record<number, string> = {
   [AUTH_STATUS_UNVERIFIED]: '未认证',
-  [AUTH_STATUS_VERIFIED]: '已认证'
+  [AUTH_STATUS_PENDING]: '待审核',
+  [AUTH_STATUS_VERIFIED]: '已通过',
+  [AUTH_STATUS_REJECTED]: '已拒绝'
 }
 
 export interface UserSearchResponse {
@@ -57,4 +61,10 @@ export interface ResetPasswordResponse {
   data: {
     password: string
   }
+}
+
+export interface UpdateUserResponse {
+  code: number
+  message: string
+  data: User
 }

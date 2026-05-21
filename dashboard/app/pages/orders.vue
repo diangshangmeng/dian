@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import type { Order, OrderDetail, OrderStats } from '~/types/order'
-import { ORDER_STATUS_LABELS } from '~/types/order'
 import OrderList from '~/components/orders/OrderList.vue'
 import OrderDetailModal from '~/components/orders/OrderDetailModal.vue'
-import CancelOrderModal from '~/components/orders/CancelOrderModal.vue'
 
 const { isNotificationsSlideoverOpen } = useDashboard()
 const toast = useToast()
@@ -267,11 +265,5 @@ function handlePageChange(page: number) {
     v-model:open="isDetailModalOpen"
     :order="selectedOrder"
     @cancel="handleDetailModalCancel"
-  />
-
-  <CancelOrderModal
-    v-model:open="isCancelConfirmOpen"
-    :order="orderToCancel"
-    @confirm="confirmCancelOrder"
   />
 </template>

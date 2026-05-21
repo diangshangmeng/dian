@@ -6,7 +6,9 @@ import {
   USER_STATUS_BANNED,
   USER_STATUS_NORMAL,
   AUTH_STATUS_UNVERIFIED,
+  AUTH_STATUS_PENDING,
   AUTH_STATUS_VERIFIED,
+  AUTH_STATUS_REJECTED,
   USER_STATUS_LABELS,
   AUTH_STATUS_LABELS
 } from '~/types/user'
@@ -20,6 +22,7 @@ const props = defineProps<Props>()
 
 const emit = defineEmits<{
   'view-detail': [user: User]
+  edit: [user: User]
   disable: [user: User]
   enable: [user: User]
   resetPassword: [user: User]
@@ -32,8 +35,12 @@ function getAuthStatusColor(status: number) {
   switch (status) {
     case AUTH_STATUS_UNVERIFIED:
       return 'neutral'
+    case AUTH_STATUS_PENDING:
+      return 'warning'
     case AUTH_STATUS_VERIFIED:
       return 'success'
+    case AUTH_STATUS_REJECTED:
+      return 'error'
     default:
       return 'neutral'
   }
@@ -118,6 +125,16 @@ const columns: TableColumn<User>[] = [
             onClick: () => emit('view-detail', user)
           },
           () => '查看'
+        ),
+        h(
+          UButton,
+          {
+            size: 'sm',
+            variant: 'outline',
+            color: 'info',
+            onClick: () => emit('edit', user)
+          },
+          () => '编辑'
         ),
         h(
           UButton,

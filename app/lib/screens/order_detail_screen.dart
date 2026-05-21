@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:bot_toast/bot_toast.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../config/env.dart';
 import '../services/api_provider.dart';
 import '../utils/theme.dart';
 
@@ -18,7 +19,6 @@ class OrderDetailScreen extends StatefulWidget {
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final ImagePicker _picker = ImagePicker();
-  static const String baseUrl = 'http://192.168.1.15:8080';
 
   Map<String, dynamic>? _orderDetail;
   bool _isLoading = true;
@@ -330,7 +330,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Widget _buildSellerWaitingConfirmation() {
     String? paymentVoucher = _orderDetail!['payment_voucher']?.toString();
-    String? sellerPhone = _orderDetail!['seller_phone']?.toString();
     return Column(
       children: [
         if (paymentVoucher != null && paymentVoucher.isNotEmpty) ...[
@@ -473,7 +472,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String _getFullImageUrl(String? url) {
     if (url == null || url.isEmpty) return '';
-    return url.startsWith('http') ? url : '$baseUrl$url';
+    return url.startsWith('http') ? url : '${Env.apiBaseUrl}$url';
   }
 
   String _formatTime(int seconds) {
