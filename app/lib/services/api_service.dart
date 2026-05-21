@@ -233,4 +233,8 @@ class ApiService {
   Future<Response> getMyProductDetail(int id) async {
     return await _dio.get('/api/product/$id');
   }
+
+  Future<Response> publishProduct(int productId) async {
+    return await _dio.post('/api/app/product/$productId/publish');
+  }
 }

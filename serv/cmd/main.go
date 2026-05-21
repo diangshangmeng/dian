@@ -137,6 +137,7 @@ func main() {
 		app.GET("/product/list", controller.GetAppProductList)
 		app.GET("/product/my", controller.GetMyProducts)
 		app.GET("/product/:id", controller.GetAppProductDetail)
+		app.POST("/product/:id/publish", controller.AppPublishProduct)
 		app.POST("/order/create", controller.CreateProductOrder)
 		app.POST("/order/place", controller.PlaceOrder)
 		app.POST("/order/pay", controller.CompletePayment)

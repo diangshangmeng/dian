@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bot_toast/bot_toast.dart';
 
+import '../services/api_provider.dart';
 import '../utils/theme.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -58,34 +59,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
-  void _showSellDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('设置售价'),
-        content: TextField(
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            hintText: '请输入售价（元）',
-            prefixText: '¥ ',
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(context);
-              BotToast.showText(text: '请输入售价');
-            },
-            child: const Text('确定'),
-          ),
-        ],
-      ),
-    );
+  void _publishProduct() async {
+    if (_product == null) return;
+
+    int productId = _product!['ID'] ?? 0;
+    if (productId == 0) {
+      BotToast.showText(text: '商品ID无效');
+      return;
+    }
+
+    try {
+      BotToast.showLoading();
+      final response = await ApiProvider.publishProduct(productId);
+      BotToast.closeAllLoading();
+
+      if (response.data['code'] == 0) {
+        BotToast.showText(text: '上架成功');
+        if (mounted) {
+          context.go('/product/list');
+        }
+      } else {
+        String message = response.data['message'] ?? '上架失败';
+        BotToast.showText(text: message);
+      }
+    } catch (e) {
+      BotToast.closeAllLoading();
+      debugPrint('上架失败: $e');
+      BotToast.showText(text: '网络错误，上架失败');
+    }
   }
 
   @override
@@ -315,7 +316,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: SizedBox(
                             height: 52.h,
                             child: ElevatedButton(
-                              onPressed: _showSellDialog,
+                              onPressed: _publishProduct,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppTheme.primaryBlue,
                                 foregroundColor: Colors.white,

@@ -409,3 +409,40 @@ func GetMyProducts(c *gin.Context) {
 
 	util.ResponseSuccess(c, result)
 }
+
+func AppPublishProduct(c *gin.Context) {
+	log.Println("[AppPublishProduct] 开始处理请求")
+
+	idStr := c.Param("id")
+	if idStr == "" {
+		log.Println("[AppPublishProduct] 参数错误，id为空")
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	id, err := strconv.ParseUint(idStr, 10, 64)
+	if err != nil {
+		log.Printf("[AppPublishProduct] 参数错误，id格式错误，idStr=%s", idStr)
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	phone := c.MustGet("phone").(string)
+	log.Printf("[AppPublishProduct] 从JWT获取phone成功，phone=%s, productID=%d", phone, id)
+
+	if err := service.AppPublishProduct(id, phone); err != nil {
+		log.Printf("[AppPublishProduct] 失败，error=%v", err)
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	product, err := service.GetProductByID(id)
+	if err != nil {
+		log.Printf("[AppPublishProduct] 获取商品失败，error=%v", err)
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	log.Printf("[AppPublishProduct] 成功，productID=%d", id)
+	util.ResponseSuccess(c, product)
+}

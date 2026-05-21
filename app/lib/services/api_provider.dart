@@ -133,4 +133,9 @@ class ApiProvider {
     ApiService api = await ApiService().init();
     return await api.getMyProductDetail(id);
   }
+
+  static Future<Response> publishProduct(int productId) async {
+    ApiService api = await ApiService().init();
+    return await api.publishProduct(productId);
+  }
 }

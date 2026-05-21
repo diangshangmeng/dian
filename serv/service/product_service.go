@@ -124,3 +124,35 @@ func GetMyProducts(ownerPhone string, page int, pageSize int) ([]*model.Product,
 	log.Printf("[GetMyProducts] 查询成功，ownerPhone=%s, total=%d", ownerPhone, total)
 	return products, total, nil
 }
+
+func AppPublishProduct(productID uint64, ownerPhone string) error {
+	log.Printf("[AppPublishProduct] 开始上架商品，productID=%d, ownerPhone=%s", productID, ownerPhone)
+
+	product, err := repository.GetProductByID(productID)
+	if err != nil {
+		log.Printf("[AppPublishProduct] 商品不存在，productID=%d, error=%v", productID, err)
+		return util.NewBizError(util.ErrCodeProductNotFound, "商品不存在")
+	}
+
+	if product.OwnerPhone != ownerPhone {
+		log.Printf("[AppPublishProduct] 无权操作，productID=%d, productOwner=%s, requestOwner=%s", productID, product.OwnerPhone, ownerPhone)
+		return util.NewBizError(util.ErrCodeProductNoPermission, "无权操作此商品")
+	}
+
+	if product.Status != 0 {
+		log.Printf("[AppPublishProduct] 状态错误，productID=%d, currentStatus=%d, expectedStatus=0", productID, product.Status)
+		return util.NewBizError(util.ErrCodeProductStatusError, "商品状态不正确，只能上架未上架的商品")
+	}
+
+	product.Status = 1
+	product.PayTime = nil
+	product.LockReason = ""
+
+	if err := repository.UpdateProduct(product); err != nil {
+		log.Printf("[AppPublishProduct] 更新失败，productID=%d, error=%v", productID, err)
+		return err
+	}
+
+	log.Printf("[AppPublishProduct] 上架成功，productID=%d", productID)
+	return nil
+}
