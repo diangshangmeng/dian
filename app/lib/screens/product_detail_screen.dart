@@ -113,7 +113,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           children: [
                             Container(
                               width: double.infinity,
-                              height: 280.h,
                               decoration: BoxDecoration(
                                 color: const Color(0xFFF0F0F0),
                                 borderRadius: BorderRadius.circular(12.r),
@@ -125,14 +124,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     ? Image.network(
                                         _product!['DisplayImageURL'],
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) {
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
                                           return const Center(
-                                            child: Icon(Icons.image, size: 80, color: Color(0xFFCCCCCC)),
+                                            child: Icon(Icons.image,
+                                                size: 80,
+                                                color: Color(0xFFCCCCCC)),
                                           );
                                         },
                                       )
                                     : const Center(
-                                        child: Icon(Icons.image, size: 80, color: Color(0xFFCCCCCC)),
+                                        child: Icon(Icons.image,
+                                            size: 80, color: Color(0xFFCCCCCC)),
                                       ),
                               ),
                             ),
@@ -157,7 +160,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   ),
                                   SizedBox(height: 12.h),
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
                                         '¥${((_product!['Price'] ?? 0) / 100).toStringAsFixed(2)}',
@@ -168,16 +172,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         ),
                                       ),
                                       Container(
-                                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 12.w, vertical: 6.h),
                                         decoration: BoxDecoration(
-                                          color: _getStatusColor(_product!['Status'] ?? 0).withOpacity(0.12),
-                                          borderRadius: BorderRadius.circular(6.r),
+                                          color: _getStatusColor(
+                                                  _product!['Status'] ?? 0)
+                                              .withOpacity(0.12),
+                                          borderRadius:
+                                              BorderRadius.circular(6.r),
                                         ),
                                         child: Text(
-                                          _getStatusText(_product!['Status'] ?? 0),
+                                          _getStatusText(
+                                              _product!['Status'] ?? 0),
                                           style: TextStyle(
                                             fontSize: 14,
-                                            color: _getStatusColor(_product!['Status'] ?? 0),
+                                            color: _getStatusColor(
+                                                _product!['Status'] ?? 0),
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -213,6 +223,69 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                       fontSize: 14,
                                       color: Color(0xFF666666),
                                       height: 1.6,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 16.h),
+                            Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.all(16.w),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    '付款码',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF333333),
+                                    ),
+                                  ),
+                                  SizedBox(height: 12.h),
+                                  Container(
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF0F0F0),
+                                      borderRadius: BorderRadius.circular(8.r),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8.r),
+                                      child: _product!['PaymentImageURL'] !=
+                                                  null &&
+                                              _product!['PaymentImageURL']
+                                                  .isNotEmpty
+                                          ? Image.network(
+                                              _product!['PaymentImageURL'],
+                                              width: double.infinity,
+                                              fit: BoxFit.contain,
+                                              errorBuilder:
+                                                  (context, error, stackTrace) {
+                                                return const Center(
+                                                  child: Text(
+                                                    '暂无付款码',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF999999),
+                                                      fontSize: 14,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            )
+                                          : const Center(
+                                              child: Text(
+                                                '暂无付款码',
+                                                style: TextStyle(
+                                                  color: Color(0xFF999999),
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ),
                                     ),
                                   ),
                                 ],
