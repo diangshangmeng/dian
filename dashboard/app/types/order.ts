@@ -32,26 +32,16 @@ export interface OrderStats {
 }
 
 export interface OrderListResponse {
-  code: number
-  message: string
-  data: {
-    orders: Order[]
-    total: number
-    page: number
-    page_size: number
-  }
+  orders: Order[]
+  total: number
+  page: number
+  page_size: number
 }
 
-export interface OrderDetailResponse {
-  code: number
-  message: string
-  data: OrderDetail
+export interface OrderDetailResponse extends OrderDetail {
 }
 
-export interface OrderStatsResponse {
-  code: number
-  message: string
-  data: OrderStats
+export interface OrderStatsResponse extends OrderStats {
 }
 
 export const ORDER_STATUS_UNPAID = 0

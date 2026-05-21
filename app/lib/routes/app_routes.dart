@@ -16,6 +16,7 @@ import '../screens/orders_screen.dart';
 import '../screens/user_profile_screen.dart';
 import '../screens/product_add_screen.dart';
 import '../screens/product_list_screen.dart';
+import '../screens/product_detail_screen.dart';
 
 class AppRoutes {
   static final GoRouter router = GoRouter(
@@ -98,6 +99,13 @@ class AppRoutes {
       GoRoute(
         path: '/product/list',
         builder: (context, state) => const ProductListScreen(),
+      ),
+      GoRoute(
+        path: '/product/:id',
+        builder: (context, state) {
+          final productId = state.pathParameters['id'] ?? '';
+          return ProductDetailScreen(productId: productId);
+        },
       ),
     ],
   );

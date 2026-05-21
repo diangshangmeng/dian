@@ -61,3 +61,21 @@ func UpdateProduct(product *model.Product) error {
 func DeleteProduct(id uint64) error {
 	return config.DB.Where("id = ?", id).Delete(&model.Product{}).Error
 }
+
+func GetProductsByOwnerPhone(ownerPhone string, page int, pageSize int) ([]*model.Product, int64, error) {
+	var products []*model.Product
+	var total int64
+
+	query := config.DB.Model(&model.Product{}).Where("owner_phone = ?", ownerPhone)
+
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	if err := query.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&products).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return products, total, nil
+}

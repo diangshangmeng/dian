@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"log"
 	"strconv"
 
 	"voucher-platform/model"
@@ -365,4 +366,46 @@ func UnlockProduct(c *gin.Context) {
 	}
 
 	util.ResponseSuccess(c, product)
+}
+
+func GetMyProducts(c *gin.Context) {
+	log.Println("[GetMyProducts] 开始处理请求")
+
+	phone := c.MustGet("phone").(string)
+	log.Printf("[GetMyProducts] 从JWT获取phone成功，phone=%s", phone)
+
+	page := 1
+	pageSize := 1000
+
+	if p := c.Query("page"); p != "" {
+		if parsed, err := strconv.Atoi(p); err == nil && parsed > 0 {
+			page = parsed
+		}
+	}
+
+	if ps := c.Query("page_size"); ps != "" {
+		if parsed, err := strconv.Atoi(ps); err == nil && parsed > 0 && parsed <= 100 {
+			pageSize = parsed
+		}
+	}
+
+	log.Printf("[GetMyProducts] 查询参数，page=%d, pageSize=%d", page, pageSize)
+
+	list, total, err := service.GetMyProducts(phone, page, pageSize)
+	if err != nil {
+		log.Printf("[GetMyProducts] 查询失败，error=%v", err)
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	log.Printf("[GetMyProducts] 查询成功，total=%d", total)
+
+	result := gin.H{
+		"list":      list,
+		"total":     total,
+		"page":      page,
+		"page_size": pageSize,
+	}
+
+	util.ResponseSuccess(c, result)
 }

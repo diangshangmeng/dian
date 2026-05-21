@@ -122,4 +122,15 @@ class ApiProvider {
     ApiService api = await ApiService().init();
     return await api.createProductListing(data);
   }
+
+  // ===== 新添加的方法（不影响原有API）=====
+  static Future<Response> getMyProductsV2({int page = 1, int pageSize = 20}) async {
+    ApiService api = await ApiService().init();
+    return await api.getMyProductsV2(page: page, pageSize: pageSize);
+  }
+
+  static Future<Response> getMyProductDetail(int id) async {
+    ApiService api = await ApiService().init();
+    return await api.getMyProductDetail(id);
+  }
 }

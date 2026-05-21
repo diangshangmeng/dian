@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { sub } from 'date-fns'
+import { useDebounceFn } from '@vueuse/core'
 import type { Order, OrderDetail, OrderStats } from '~/types/order'
 import { ORDER_STATUS_LABELS } from '~/types/order'
+import OrderList from '~/components/orders/OrderList.vue'
+import OrderDetailModal from '~/components/orders/OrderDetailModal.vue'
+import CancelOrderModal from '~/components/orders/CancelOrderModal.vue'
 
 const { isNotificationsSlideoverOpen } = useDashboard()
 const toast = useToast()
@@ -20,9 +23,9 @@ const statusOptions = [
 const selectedStatus = ref<string | number>('all')
 const orderNoSearch = ref('')
 const phoneSearch = ref('')
-const dateRange = ref({
-  start: sub(new Date(), { days: 30 }),
-  end: new Date()
+const dateRange = ref<{ start: string | null; end: string | null }>({
+  start: null,
+  end: null
 })
 
 const isLoading = ref(false)
@@ -36,7 +39,6 @@ const isDetailModalOpen = ref(false)
 const selectedOrder = ref<OrderDetail | null>(null)
 const isCancelConfirmOpen = ref(false)
 const orderToCancel = ref<Order | null>(null)
-const isCancelling = ref(false)
 
 async function loadOrders() {
   isLoading.value = true
@@ -55,14 +57,14 @@ async function loadOrders() {
       params.phone = phoneSearch.value.trim()
     }
     if (dateRange.value.start) {
-      params.start_time = dateRange.value.start.toISOString()
+      params.start_time = new Date(dateRange.value.start).toISOString()
     }
     if (dateRange.value.end) {
-      params.end_time = dateRange.value.end.toISOString()
+      params.end_time = new Date(dateRange.value.end).toISOString()
     }
     const response = await getAllOrders(params)
-    ordersData.value = response.data.orders
-    totalOrders.value = response.data.total
+    ordersData.value = response.orders
+    totalOrders.value = response.total
   } catch (error) {
     handleError(error)
   } finally {
@@ -73,19 +75,17 @@ async function loadOrders() {
 async function loadStats() {
   try {
     const response = await getOrderStats()
-    orderStats.value = response.data
+    orderStats.value = response
   } catch (error) {
     handleError(error)
   }
 }
 
-async function init() {
-  await Promise.all([loadOrders(), loadStats()])
-}
-
-await init()
-
 const orders = computed(() => ordersData.value || [])
+
+onMounted(async () => {
+  await Promise.all([loadOrders(), loadStats()])
+})
 
 watch([selectedStatus, orderNoSearch, phoneSearch, dateRange, currentPage], useDebounceFn(() => {
   loadOrders()
@@ -94,7 +94,7 @@ watch([selectedStatus, orderNoSearch, phoneSearch, dateRange, currentPage], useD
 async function handleViewDetail(order: Order) {
   try {
     const response = await getOrderDetail(order.order_no)
-    selectedOrder.value = response.data
+    selectedOrder.value = response
     isDetailModalOpen.value = true
   } catch (error) {
     handleError(error)
@@ -107,9 +107,8 @@ function handleCancelOrderClick(order: Order) {
 }
 
 async function confirmCancelOrder() {
-  if (!orderToCancel.value || isCancelling.value) return
+  if (!orderToCancel.value) return
 
-  isCancelling.value = true
   try {
     await cancelOrder(orderToCancel.value.order_no)
     toast.add({
@@ -121,7 +120,6 @@ async function confirmCancelOrder() {
   } catch (error) {
     handleError(error)
   } finally {
-    isCancelling.value = false
     isCancelConfirmOpen.value = false
     orderToCancel.value = null
   }
@@ -190,10 +188,21 @@ function handlePageChange(page: number) {
             :items="statusOptions"
             class="w-40"
           />
-          <UInputDateRange
-            v-model="dateRange"
-            placeholder="选择时间范围"
-          />
+          <div class="flex items-center gap-2">
+            <UInput
+              v-model="dateRange.start"
+              type="date"
+              placeholder="开始日期"
+              class="w-48"
+            />
+            <span class="text-gray-400">至</span>
+            <UInput
+              v-model="dateRange.end"
+              type="date"
+              placeholder="结束日期"
+              class="w-48"
+            />
+          </div>
         </template>
       </UDashboardToolbar>
     </template>
@@ -260,42 +269,9 @@ function handlePageChange(page: number) {
     @cancel="handleDetailModalCancel"
   />
 
-  <UModal
+  <CancelOrderModal
     v-model:open="isCancelConfirmOpen"
-    title="确认取消订单"
-    class="max-w-sm"
-  >
-    <div class="text-center py-4">
-      <UIcon
-        name="i-lucide-alert-triangle"
-        class="size-12 text-warning mx-auto mb-4"
-      />
-      <p class="text-lg mb-2">
-        确定要取消此订单吗？
-      </p>
-      <p v-if="orderToCancel" class="text-muted">
-        订单号: <span class="font-medium text-foreground">{{ orderToCancel.order_no }}</span>
-      </p>
-    </div>
-
-    <template #footer>
-      <div class="flex justify-end gap-3">
-        <UButton
-          variant="subtle"
-          color="neutral"
-          :disabled="isCancelling"
-          @click="isCancelConfirmOpen = false"
-        >
-          取消
-        </UButton>
-        <UButton
-          color="error"
-          :loading="isCancelling"
-          @click="confirmCancelOrder"
-        >
-          确认取消
-        </UButton>
-      </div>
-    </template>
-  </UModal>
+    :order="orderToCancel"
+    @confirm="confirmCancelOrder"
+  />
 </template>

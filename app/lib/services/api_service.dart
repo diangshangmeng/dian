@@ -218,4 +218,19 @@ class ApiService {
   Future<Response> createProductListing(Map<String, dynamic> data) async {
     return await _dio.post('/api/product-listing/create', data: data);
   }
+
+  // ===== 新添加的方法（不影响原有API）=====
+  Future<Response> getMyProductsV2({int page = 1, int pageSize = 20}) async {
+    return await _dio.get(
+      '/api/app/product/my',
+      queryParameters: {
+        'page': page,
+        'page_size': pageSize,
+      },
+    );
+  }
+
+  Future<Response> getMyProductDetail(int id) async {
+    return await _dio.get('/api/product/$id');
+  }
 }

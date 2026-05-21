@@ -35,14 +35,27 @@ class _ProductListScreenState extends State<ProductListScreen> {
     });
 
     try {
-      var response = await ApiProvider.getMyProducts();
+      // 使用新API但保留debug打印
+      var response = await ApiProvider.getMyProductsV2();
+      debugPrint('====================');
+      debugPrint('API响应完整数据:');
+      debugPrint('response.data: ${response.data}');
+
       var data = response.data['data'];
+      var list = data['list'] ?? [];
+
+      if (list.isNotEmpty) {
+        debugPrint('第一个商品数据: ${list[0]}');
+        debugPrint('第一个商品的所有keys: ${(list[0] as Map).keys.toList()}');
+      }
+      debugPrint('====================');
 
       setState(() {
-        _products = List<Map<String, dynamic>>.from(data['list'] ?? []);
+        _products = List<Map<String, dynamic>>.from(list);
         _isLoading = false;
       });
     } catch (e) {
+      debugPrint('加载商品异常: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;
@@ -76,150 +89,135 @@ class _ProductListScreenState extends State<ProductListScreen> {
     }
   }
 
-  void _createListing(String productId) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('设置售价'),
-        content: TextField(
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(hintText: '请输入售价'),
-          onSubmitted: (value) {
-            double? price = double.tryParse(value);
-            if (price != null && price > 0) {
-              _submitListing(productId, price);
-            }
-            Navigator.pop(context);
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              // 处理提交
-              Navigator.pop(context);
-            },
-            child: const Text('确定'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _submitListing(String productId, double price) async {
-    BotToast.showLoading();
-    try {
-      await ApiProvider.createProductListing({
-        'productId': productId,
-        'sellingPrice': price,
-      });
-
-      BotToast.showText(text: '挂单成功');
-      _loadProducts();
-    } catch (e) {
-      BotToast.showText(text: '挂单失败');
-    } finally {
-      BotToast.closeAllLoading();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
         title: const Text('我的商品'),
-        actions: [
-          TextButton(
-            onPressed: () => context.push('/product/add'),
-            child: const Text('添加商品', style: TextStyle(color: Color(0xFF007AFF))),
-          ),
-        ],
       ),
       body: SafeArea(
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _products.isEmpty
-                ? const Center(child: Text('暂无商品', style: TextStyle(color: Color(0xFF999999))))
+                ? const Center(
+                    child: Text('暂无商品',
+                        style: TextStyle(color: Color(0xFF999999))))
                 : ListView.builder(
-                    padding: EdgeInsets.all(20.w),
+                    padding: EdgeInsets.all(16.w),
                     itemCount: _products.length,
                     itemBuilder: (context, index) {
                       var item = _products[index];
-                      return Container(
-                          margin: EdgeInsets.only(bottom: 12.h),
-                          padding: EdgeInsets.all(16.w),
+                      return GestureDetector(
+                        onTap: () =>
+                            context.push('/product/${item['ID']}', extra: item),
+                        child: Container(
+                          margin: EdgeInsets.only(bottom: 16.h),
                           decoration: BoxDecoration(
-                            color: AppTheme.bgSecondary,
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(12.r),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 60.w,
-                                    height: 60.h,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(8.r),
-                                      color: const Color(0xFFE0E0E0),
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(8.r),
-                                      child: item['DisplayImageURL'] != null && item['DisplayImageURL'].isNotEmpty
-                                          ? Image.network(
-                                              item['DisplayImageURL'],
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (context, error, stackTrace) {
-                                                return const Icon(Icons.image, color: Color(0xFF999999));
-                                              },
-                                            )
-                                          : const Icon(Icons.image, color: Color(0xFF999999)),
-                                    ),
-                                  ),
-                                  SizedBox(width: 12.w),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item['Title'] ?? '',
-                                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                                      ),
-                                      SizedBox(height: 6.h),
-                                      Text(
-                                        '价格: ¥${(item['Price'] ?? 0) / 100}',
-                                        style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
-                                      ),
-                                      SizedBox(height: 6.h),
-                                      Text(
-                                        _getStatusText(item['Status'] ?? 0),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: _getStatusColor(item['Status'] ?? 0),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.08),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
                               ),
-                              if (item['Status'] == 0)
-                                ElevatedButton(
-                                  onPressed: () => _createListing(item['ID'].toString()),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.primaryBlue,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6.r),
-                                    ),
-                                  ),
-                                  child: const Text('一键挂单', style: TextStyle(color: Colors.white)),
-                                ),
                             ],
                           ),
-                        );
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: double.infinity,
+                                height: 200.h,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF0F0F0),
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(12.r),
+                                  ),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(12.r),
+                                  ),
+                                  child: item['DisplayImageURL'] != null &&
+                                          item['DisplayImageURL'].isNotEmpty
+                                      ? Image.network(
+                                          item['DisplayImageURL'],
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                            return const Center(
+                                              child: Icon(Icons.image,
+                                                  size: 80,
+                                                  color: Color(0xFFCCCCCC)),
+                                            );
+                                          },
+                                        )
+                                      : const Center(
+                                          child: Icon(Icons.image,
+                                              size: 80,
+                                              color: Color(0xFFCCCCCC)),
+                                        ),
+                                ),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.all(16.w),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item['Title'] ?? '',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF333333),
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    SizedBox(height: 12.h),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          '¥${(item['Price'] ?? 0) / 100}',
+                                          style: TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppTheme.primaryBlue,
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                              horizontal: 12.w, vertical: 6.h),
+                                          decoration: BoxDecoration(
+                                            color: (_getStatusColor(
+                                                    item['Status'] ?? 0))
+                                                .withOpacity(0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(6.r),
+                                          ),
+                                          child: Text(
+                                            _getStatusText(item['Status'] ?? 0),
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: _getStatusColor(
+                                                  item['Status'] ?? 0),
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
                     },
                   ),
       ),

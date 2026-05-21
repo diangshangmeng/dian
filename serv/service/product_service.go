@@ -1,6 +1,8 @@
 package service
 
 import (
+	"log"
+
 	"voucher-platform/model"
 	"voucher-platform/repository"
 	"voucher-platform/util"
@@ -108,4 +110,17 @@ func UnlockProduct(productID uint64) error {
 	product.PayTime = nil
 	product.LockReason = ""
 	return repository.UpdateProduct(product)
+}
+
+func GetMyProducts(ownerPhone string, page int, pageSize int) ([]*model.Product, int64, error) {
+	log.Printf("[GetMyProducts] 开始查询商品列表，ownerPhone=%s, page=%d, pageSize=%d", ownerPhone, page, pageSize)
+
+	products, total, err := repository.GetProductsByOwnerPhone(ownerPhone, page, pageSize)
+	if err != nil {
+		log.Printf("[GetMyProducts] 查询失败，ownerPhone=%s, error=%v", ownerPhone, err)
+		return nil, 0, err
+	}
+
+	log.Printf("[GetMyProducts] 查询成功，ownerPhone=%s, total=%d", ownerPhone, total)
+	return products, total, nil
 }
