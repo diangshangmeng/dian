@@ -6,15 +6,29 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'routes/app_routes.dart';
 import 'utils/storage.dart';
+import 'utils/cache_manager.dart';
 import 'utils/theme.dart';
 import 'services/api_provider.dart';
+import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/home_viewmodel.dart';
+import 'viewmodels/product_viewmodel.dart';
+import 'viewmodels/product_detail_viewmodel.dart';
+import 'viewmodels/order_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   await Hive.initFlutter();
   await StorageUtil.init();
+  await CacheManager.init();
   await ApiProvider.init();
+  
+  // 注册全局 ViewModel
+  Get.put(AuthViewModel());
+  Get.put(HomeViewModel());
+  Get.put(ProductListViewModel());
+  Get.put(ProductDetailViewModel());
+  Get.put(OrderViewModel());
   
   runApp(const MyApp());
 }

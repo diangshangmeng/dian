@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import '../config/env.dart';
 import '../repositories/product_repository.dart';
 import '../utils/storage.dart';
 
@@ -15,10 +16,23 @@ class HomeViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadData();
+    // 首次加载强制从API获取数据
+    loadData(forceRefresh: true);
   }
 
-  Future<void> loadData({bool refresh = false}) async {
+  List<Map<String, dynamic>> _convertToList(dynamic data) {
+    if (data == null) return [];
+    if (data is List) {
+      return data.map((item) {
+        if (item is Map<String, dynamic>) return item;
+        if (item is Map) return Map<String, dynamic>.from(item);
+        return <String, dynamic>{};
+      }).toList();
+    }
+    return [];
+  }
+
+  Future<void> loadData({bool refresh = false, bool forceRefresh = false}) async {
     if (refresh) {
       currentPage = 1;
       hasMore.value = true;
@@ -35,10 +49,12 @@ class HomeViewModel extends GetxController {
       var response = await _productRepository.getProductList(
         page: currentPage,
         pageSize: 20,
+        forceRefresh: forceRefresh,
       );
 
-      var list = List<Map<String, dynamic>>.from(response['list'] ?? []);
-      total = response['total'] ?? 0;
+      var listData = response['list'];
+      var list = _convertToList(listData);
+      total = (response['total'] ?? 0) as int;
 
       if (refresh) {
         products.value = list;
@@ -57,7 +73,7 @@ class HomeViewModel extends GetxController {
 
   void refreshData() {
     isLoading.value = true;
-    loadData(refresh: true);
+    loadData(refresh: true, forceRefresh: true);
   }
 
   void loadMore() {
@@ -73,6 +89,6 @@ class HomeViewModel extends GetxController {
   String getDisplayImageUrl(String? url) {
     if (url == null || url.isEmpty) return '';
     if (url.startsWith('http')) return url;
-    return '${Get.find<dynamic>().env.apiBaseUrl}$url';
+    return '${Env.apiBaseUrl}$url';
   }
 }

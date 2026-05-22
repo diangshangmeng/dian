@@ -5,8 +5,13 @@ class ProductRepository {
   static const String _productListCacheKey = 'product_list';
   static const String _productDetailCacheKeyPrefix = 'product_detail_';
 
-  Future<Map<String, dynamic>> getProductList({int page = 1, int pageSize = 20}) async {
+  Future<dynamic> getProductList({int page = 1, int pageSize = 20, bool forceRefresh = false}) async {
     String cacheKey = '${_productListCacheKey}_${page}_${pageSize}';
+    
+    // 如果强制刷新，先清除缓存
+    if (forceRefresh) {
+      await CacheManager.remove(cacheKey);
+    }
     
     var cachedData = await CacheManager.get(cacheKey);
     if (cachedData != null) {
@@ -21,8 +26,12 @@ class ProductRepository {
     return data;
   }
 
-  Future<Map<String, dynamic>> getProductDetail(int id) async {
+  Future<dynamic> getProductDetail(int id, {bool forceRefresh = false}) async {
     String cacheKey = '$_productDetailCacheKeyPrefix$id';
+    
+    if (forceRefresh) {
+      await CacheManager.remove(cacheKey);
+    }
     
     var cachedData = await CacheManager.get(cacheKey);
     if (cachedData != null) {
@@ -37,8 +46,12 @@ class ProductRepository {
     return data;
   }
 
-  Future<Map<String, dynamic>> getMyProducts({int page = 1, int pageSize = 20}) async {
+  Future<dynamic> getMyProducts({int page = 1, int pageSize = 20, bool forceRefresh = false}) async {
     String cacheKey = 'my_products_${page}_${pageSize}';
+    
+    if (forceRefresh) {
+      await CacheManager.remove(cacheKey);
+    }
     
     var cachedData = await CacheManager.get(cacheKey);
     if (cachedData != null) {
@@ -53,8 +66,12 @@ class ProductRepository {
     return data;
   }
 
-  Future<Map<String, dynamic>> getMyProductDetail(int id) async {
+  Future<dynamic> getMyProductDetail(int id, {bool forceRefresh = false}) async {
     String cacheKey = 'my_product_detail_$id';
+    
+    if (forceRefresh) {
+      await CacheManager.remove(cacheKey);
+    }
     
     var cachedData = await CacheManager.get(cacheKey);
     if (cachedData != null) {
@@ -69,7 +86,7 @@ class ProductRepository {
     return data;
   }
 
-  Future<Map<String, dynamic>> addProduct(Map<String, dynamic> data) async {
+  Future<dynamic> addProduct(Map<String, dynamic> data) async {
     var response = await ApiProvider.addProduct(data);
     await CacheManager.remove('my_products_1_20');
     return response.data['data'];
@@ -83,5 +100,9 @@ class ProductRepository {
 
   Future<void> clearProductCache() async {
     await CacheManager.remove(_productListCacheKey);
+  }
+  
+  Future<void> clearAllCache() async {
+    await CacheManager.clear();
   }
 }

@@ -11,24 +11,39 @@ class ProductListViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadProducts();
+    loadProducts(forceRefresh: true);
   }
 
-  Future<void> loadProducts({bool refresh = false}) async {
+  List<Map<String, dynamic>> _convertToList(dynamic data) {
+    if (data == null) return [];
+    if (data is List) {
+      return data.map((item) {
+        if (item is Map<String, dynamic>) return item;
+        if (item is Map) return Map<String, dynamic>.from(item);
+        return <String, dynamic>{};
+      }).toList();
+    }
+    return [];
+  }
+
+  Future<void> loadProducts({bool refresh = false, bool forceRefresh = false}) async {
     isLoading.value = true;
 
     try {
-      var response = await _productRepository.getMyProducts();
+      var response = await _productRepository.getMyProducts(
+        forceRefresh: forceRefresh,
+      );
       
       debugPrint('====================');
       debugPrint('API响应完整数据:');
       debugPrint('response: $response');
 
-      var list = List<Map<String, dynamic>>.from(response['list'] ?? []);
+      var listData = response['list'];
+      var list = _convertToList(listData);
       
       if (list.isNotEmpty) {
         debugPrint('第一个商品数据: ${list[0]}');
-        debugPrint('第一个商品的所有keys: ${(list[0] as Map).keys.toList()}');
+        debugPrint('第一个商品的所有keys: ${list[0].keys.toList()}');
       }
       debugPrint('====================');
       
@@ -41,26 +56,6 @@ class ProductListViewModel extends GetxController {
   }
 
   void refreshData() {
-    loadProducts(refresh: true);
-  }
-}
-
-class ProductDetailViewModel extends GetxController {
-  final ProductRepository _productRepository = ProductRepository();
-  
-  var product = <String, dynamic>{}.obs;
-  var isLoading = true.obs;
-
-  Future<void> loadProduct(int productId) async {
-    isLoading.value = true;
-
-    try {
-      var response = await _productRepository.getProductDetail(productId);
-      product.value = response;
-      isLoading.value = false;
-    } catch (e) {
-      print('加载商品详情失败: $e');
-      isLoading.value = false;
-    }
+    loadProducts(refresh: true, forceRefresh: true);
   }
 }
