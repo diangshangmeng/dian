@@ -64,6 +64,11 @@ class _ProductListScreenState extends State<ProductListScreen> with WidgetsBindi
   @override
   Widget build(BuildContext context) {
     final ProductListViewModel viewModel = Get.find<ProductListViewModel>();
+    
+    // 每次页面显示时后台刷新数据
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      viewModel.refreshBackground();
+    });
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),

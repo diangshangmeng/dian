@@ -101,6 +101,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _viewModel.refreshBackground();
+    });
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
