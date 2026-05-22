@@ -32,8 +32,8 @@ class HomeScreen extends StatelessWidget {
     _refreshController.loadComplete();
   }
 
-  void _goToProductDetail(BuildContext context, String productId) {
-    context.push('/product/detail?id=$productId');
+  void _goToProductDetail(BuildContext context, String productId, Map<String, dynamic> product) {
+    context.push('/product/detail?id=$productId', extra: product);
   }
 
   String _formatPrice(int price) {
@@ -140,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                             return GestureDetector(
                               onTap: () {
                                 if (status == 1) {
-                                  _goToProductDetail(context, item['ID'].toString());
+                                  _goToProductDetail(context, item['ID'].toString(), item);
                                 } else {
                                   BotToast.showText(
                                       text: '该商品当前不可购买');

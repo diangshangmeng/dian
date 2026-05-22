@@ -5,6 +5,7 @@ import 'package:bot_toast/bot_toast.dart';
 
 import '../config/env.dart';
 import '../services/api_provider.dart';
+import '../utils/storage.dart';
 import '../utils/theme.dart';
 
 class CouponDetailScreen extends StatefulWidget {
@@ -18,12 +19,26 @@ class CouponDetailScreen extends StatefulWidget {
 
 class _CouponDetailScreenState extends State<CouponDetailScreen> {
   Map<String, dynamic>? _productInfo;
+  Map<String, dynamic>? _userInfo;
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     _loadProductInfo();
+    _loadUserInfo();
+  }
+
+  void _loadUserInfo() async {
+    var userInfo = await StorageUtil.getUserInfo();
+    setState(() {
+      _userInfo = userInfo;
+    });
+  }
+
+  bool _isOwner() {
+    if (_userInfo == null || _productInfo == null) return false;
+    return _userInfo!['phone'] == _productInfo!['OwnerPhone'];
   }
 
   void _loadProductInfo() async {
@@ -59,6 +74,11 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    var extra = GoRouterState.of(context).extra;
+    if (extra != null && _isLoading) {
+      _productInfo = Map<String, dynamic>.from(extra as Map);
+      _isLoading = false;
+    }
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
@@ -74,7 +94,6 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
                     children: [
                       Container(
                         width: double.infinity,
-                        height: 300.h,
                         color: Colors.grey.shade200,
                         child:
                             _getFullImageUrl(_productInfo!['DisplayImageURL'])
@@ -151,39 +170,39 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
                     ],
                   ),
                 ),
-      bottomNavigationBar: Container(
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: AppTheme.bgSecondary,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 4,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: SizedBox(
-          width: double.infinity,
-          height: 52.h,
-          child: ElevatedButton(
-            onPressed: _buyNow,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryBlue,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
+      bottomNavigationBar: _isOwner()
+          ? null
+          : Container(
+              padding: EdgeInsets.all(16.w),
+              decoration: BoxDecoration(
+                color: AppTheme.bgSecondary,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52.h,
+                child: ElevatedButton(
+                  onPressed: _buyNow,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryBlue,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: const Text(
+                    '立即购买',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
               ),
             ),
-            child: const Text(
-              '立即购买',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-      ),
     );
   }
-
-
 }
