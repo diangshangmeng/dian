@@ -85,6 +85,8 @@ func main() {
 		admin.GET("/order/detail", controller.AdminGetOrderDetail)
 		admin.GET("/order/stats", controller.GetOrderStats)
 		admin.POST("/order/cancel", controller.AdminCancelOrder)
+		admin.POST("/order/seller-cancel", controller.AdminSellerCancelOrder)
+		admin.POST("/order/seller-confirm", controller.AdminSellerConfirmOrder)
 		admin.GET("/coupon/list", controller.GetCouponList)
 		admin.GET("/coupon/detail", controller.GetCouponDetail)
 

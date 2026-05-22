@@ -4,7 +4,8 @@ import type { OrderDetail } from '~/types/order'
 import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_UNPAID,
-  ORDER_STATUS_PAID
+  ORDER_STATUS_PAID,
+  ORDER_STATUS_COMPLETED
 } from '~/types/order'
 
 const props = withDefaults(defineProps<{
@@ -18,6 +19,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   'update:open': [value: boolean]
   'cancel': [orderNo: string]
+  'seller-confirm': [orderNo: string]
 }>()
 
 const runtimeConfig = useRuntimeConfig()
@@ -62,6 +64,11 @@ function handleCancel() {
 const canCancel = computed(() => {
   if (!props.order) return false
   return props.order.status === ORDER_STATUS_UNPAID || props.order.status === ORDER_STATUS_PAID
+})
+
+const canConfirm = computed(() => {
+  if (!props.order) return false
+  return props.order.status === ORDER_STATUS_COMPLETED
 })
 
 const paymentVoucherUrl = computed(() => {
@@ -143,7 +150,7 @@ const productImageUrl = computed(() => {
         <!-- 商品信息 -->
         <div class="space-y-4">
           <h3 class="font-semibold text-lg">商品信息</h3>
-          
+
           <div class="bg-elevated rounded-lg p-4 space-y-4">
             <div>
               <div class="text-sm text-muted mb-1">商品标题</div>
@@ -177,7 +184,7 @@ const productImageUrl = computed(() => {
         <!-- 付款凭证 -->
         <div class="space-y-4">
           <h3 class="font-semibold text-lg">付款凭证</h3>
-          
+
           <div class="border border-default rounded-lg overflow-hidden bg-muted/30">
             <img
               v-if="paymentVoucherUrl"
@@ -196,7 +203,7 @@ const productImageUrl = computed(() => {
         <!-- 支付码 -->
         <div class="space-y-4">
           <h3 class="font-semibold text-lg">支付码</h3>
-          
+
           <div class="border border-default rounded-lg overflow-hidden bg-muted/30">
             <img
               v-if="paymentCodeUrl"
@@ -216,6 +223,13 @@ const productImageUrl = computed(() => {
 
     <template #footer>
       <div class="flex justify-end gap-3">
+        <UButton
+          v-if="canCancel"
+          color="success"
+          @click="emit('seller-confirm', order.order_no)"
+        >
+          确认订单
+        </UButton>
         <UButton
           v-if="canCancel"
           color="error"

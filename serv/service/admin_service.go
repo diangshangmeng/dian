@@ -2,6 +2,7 @@ package service
 
 import (
 	"log"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 	"voucher-platform/config"
@@ -186,4 +187,116 @@ func UpdateUser(userID uint64, cityID *uint, status *int, authStatus *int, audit
 
 	log.Printf("[UpdateUser] 用户信息更新成功，user_id=%d", userID)
 	return user, nil
+}
+
+func AdminSellerCancelOrder(orderNo string) error {
+	log.Printf("[AdminSellerCancelOrder] 开始管理员取消订单，order_no=%s", orderNo)
+	order, err := repository.GetOrderByOrderNo(orderNo)
+	if err != nil {
+		log.Printf("[AdminSellerCancelOrder] 订单不存在，order_no=%s, err=%v", orderNo, err)
+		return util.NewBizError(util.ErrCodeOrderNotFound, "订单不存在")
+	}
+
+	if order.Status != ORDER_STATUS_PAID {
+		log.Printf("[AdminSellerCancelOrder] 订单状态不正确，order_no=%s, status=%d", orderNo, order.Status)
+		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确，只能取消已付款待确认的订单")
+	}
+
+	tx := config.DB.Begin()
+
+	product, err := repository.GetProductByID(uint64(order.ProductID))
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	product.Status = 1
+	err = tx.Save(product).Error
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	now := time.Now()
+	order.Status = ORDER_STATUS_UNPAID
+	order.ExpiredAt = now.Add(15 * time.Minute)
+	order.PaymentVoucher = ""
+	err = tx.Save(order).Error
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	tx.Commit()
+	log.Printf("[AdminSellerCancelOrder] 管理员取消订单成功，order_no=%s", orderNo)
+	return nil
+}
+
+func AdminSellerConfirmOrder(orderNo string) error {
+	log.Printf("[AdminSellerConfirmOrder] 开始管理员确认订单，order_no=%s", orderNo)
+	order, err := repository.GetOrderByOrderNo(orderNo)
+	if err != nil {
+		log.Printf("[AdminSellerConfirmOrder] 订单不存在，order_no=%s, err=%v", orderNo, err)
+		return util.NewBizError(util.ErrCodeOrderNotFound, "订单不存在")
+	}
+
+	if order.Status != ORDER_STATUS_PAID {
+		log.Printf("[AdminSellerConfirmOrder] 订单状态不正确，order_no=%s, status=%d", orderNo, order.Status)
+		return util.NewBizError(util.ErrCodeOrderStatusError, "订单状态不正确，只能确认已付款待确认的订单")
+	}
+
+	tx := config.DB.Begin()
+
+	// 尝试查找 listing，如果找不到也继续执行
+	listing, err := repository.GetListingByProductID(uint64(order.ProductID))
+	if err == nil {
+		// 如果找到 listing，尝试更新 coupon
+		coupon, err := repository.GetCouponByID(uint64(listing.CouponID))
+		if err == nil {
+			coupon.UserID = uint(order.BuyerID)
+			coupon.Status = 0
+			err = tx.Save(coupon).Error
+			if err != nil {
+				log.Printf("[AdminSellerConfirmOrder] 更新 coupon 失败，继续执行，order_no=%s, err=%v", orderNo, err)
+			}
+		} else {
+			log.Printf("[AdminSellerConfirmOrder] 查询 coupon 失败，继续执行，order_no=%s, err=%v", orderNo, err)
+		}
+	} else {
+		log.Printf("[AdminSellerConfirmOrder] 查询 listing 失败，继续执行，order_no=%s, err=%v", orderNo, err)
+	}
+
+	product, err := repository.GetProductByID(uint64(order.ProductID))
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	product.Status = 0
+	product.OwnerID = order.BuyerID
+	product.OwnerPhone = order.BuyerPhone
+	
+	buyer, err := repository.GetUserByID(uint64(order.BuyerID))
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	product.PaymentImageURL = buyer.PaymentCode
+	
+	err = tx.Save(product).Error
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	order.Status = ORDER_STATUS_COMPLETED
+	now := time.Now()
+	order.ExpiredAt = now
+	err = tx.Save(order).Error
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	tx.Commit()
+	log.Printf("[AdminSellerConfirmOrder] 管理员确认订单成功，order_no=%s", orderNo)
+	return nil
 }

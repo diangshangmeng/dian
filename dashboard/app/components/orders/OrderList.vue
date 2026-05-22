@@ -91,7 +91,6 @@ const columns: TableColumn<Order>[] = [
     header: '操作',
     cell: ({ row }) => {
       const order = row.original
-      const canCancel = order.status === ORDER_STATUS_UNPAID || order.status === ORDER_STATUS_PAID
       return h('div', { class: 'flex items-center justify-center gap-2' }, [
         h(
           UButton,
@@ -102,19 +101,7 @@ const columns: TableColumn<Order>[] = [
             onClick: () => emit('viewDetail', order)
           },
           () => '查看详情'
-        ),
-        canCancel
-          ? h(
-              UButton,
-              {
-                size: 'sm',
-                variant: 'outline',
-                color: 'error',
-                onClick: () => emit('cancelOrder', order)
-              },
-              () => '取消订单'
-            )
-          : null
+        )
       ])
     }
   }

@@ -306,24 +306,26 @@ func ConfirmOrder(orderNo string, sellerPhone string) error {
 
 	tx := config.DB.Begin()
 
+	// 尝试查找 listing，如果找不到也继续执行
 	listing, err := repository.GetListingByProductID(uint64(order.ProductID))
-	if err != nil {
-		tx.Rollback()
-		return err
-	}
-
-	coupon, err := repository.GetCouponByID(uint64(listing.CouponID))
-	if err != nil {
-		tx.Rollback()
-		return err
-	}
-
-	coupon.UserID = uint(order.BuyerID)
-	coupon.Status = 0
-	err = tx.Save(coupon).Error
-	if err != nil {
-		tx.Rollback()
-		return err
+	if err == nil {
+		// 如果找到 listing，尝试更新 coupon
+		coupon, err := repository.GetCouponByID(uint64(listing.CouponID))
+		if err == nil {
+			coupon.UserID = uint(order.BuyerID)
+			coupon.Status = 0
+			err = tx.Save(coupon).Error
+			if err != nil {
+				util.GetLogger().Warn("ConfirmOrder - 更新 coupon 失败，继续执行", zap.Error(err),
+					util.StringField("order_no", orderNo))
+			}
+		} else {
+			util.GetLogger().Warn("ConfirmOrder - 查询 coupon 失败，继续执行", zap.Error(err),
+				util.StringField("order_no", orderNo))
+		}
+	} else {
+		util.GetLogger().Warn("ConfirmOrder - 查询 listing 失败，继续执行", zap.Error(err),
+			util.StringField("order_no", orderNo))
 	}
 
 	product, err := repository.GetProductByID(uint64(order.ProductID))
@@ -334,6 +336,14 @@ func ConfirmOrder(orderNo string, sellerPhone string) error {
 	product.Status = 0
 	product.OwnerID = order.BuyerID
 	product.OwnerPhone = order.BuyerPhone
+	
+	buyer, err := repository.GetUserByID(uint64(order.BuyerID))
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+	product.PaymentImageURL = buyer.PaymentCode
+	
 	util.GetLogger().Info("ConfirmOrder - 更新产品所有者",
 		util.StringField("order_no", orderNo),
 		util.Uint64Field("product_id", uint64(product.ID)),
@@ -346,6 +356,8 @@ func ConfirmOrder(orderNo string, sellerPhone string) error {
 	}
 
 	order.Status = ORDER_STATUS_COMPLETED
+	now := time.Now()
+	order.ExpiredAt = now
 	err = tx.Save(order).Error
 	if err != nil {
 		tx.Rollback()

@@ -133,6 +133,12 @@ export const useAdminApi = () => {
     })
   }
 
+  const sellerConfirmOrder = (orderNo: string) => {
+    return authenticatedRequest('POST', '/api/admin/order/seller-confirm', {
+      order_no: orderNo
+    })
+  }
+
   const getCouponList = (params?: {
     page?: number
     page_size?: number
@@ -271,6 +277,7 @@ export const useAdminApi = () => {
     getOrderDetail,
     getOrderStats,
     cancelOrder,
+    sellerConfirmOrder,
     getCouponList,
     getCouponDetail,
     batchUploadImages,

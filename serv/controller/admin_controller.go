@@ -505,3 +505,41 @@ func UpdateUser(c *gin.Context) {
 
 	util.ResponseSuccess(c, user)
 }
+
+func AdminSellerCancelOrder(c *gin.Context) {
+	var req struct {
+		OrderNo string `json:"order_no" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	err := service.AdminSellerCancelOrder(req.OrderNo)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseMessage(c, "取消成功")
+}
+
+func AdminSellerConfirmOrder(c *gin.Context) {
+	var req struct {
+		OrderNo string `json:"order_no" binding:"required"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		util.ResponseError(c, 400, "参数错误")
+		return
+	}
+
+	err := service.AdminSellerConfirmOrder(req.OrderNo)
+	if err != nil {
+		util.ResponseBizError(c, err)
+		return
+	}
+
+	util.ResponseMessage(c, "确认成功")
+}
