@@ -82,6 +82,37 @@ class HomeViewModel extends GetxController {
     }
   }
 
+  Future<void> refreshBackground() async {
+    try {
+      var userInfo = StorageUtil.getUserInfo();
+      if (userInfo != null) {
+        userCity.value = userInfo['city'] ?? '';
+      }
+
+      var response = await _productRepository.getProductList(
+        page: 1,
+        pageSize: 20,
+        forceRefresh: true,
+      );
+
+      var listData = response['list'];
+      var list = _convertToList(listData);
+      total = (response['total'] ?? 0) as int;
+
+      var oldDataJson = products.toString();
+      var newDataJson = list.toString();
+
+      if (oldDataJson != newDataJson) {
+        products.value = list;
+      }
+
+      hasMore.value = products.length < total;
+      currentPage = 2;
+    } catch (e) {
+      print('后台刷新商品列表失败: $e');
+    }
+  }
+
   String formatPrice(int price) {
     return '¥${(price / 100).toStringAsFixed(2)}';
   }

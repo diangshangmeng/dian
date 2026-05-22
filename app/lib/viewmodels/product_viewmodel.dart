@@ -58,4 +58,24 @@ class ProductListViewModel extends GetxController {
   void refreshData() {
     loadProducts(refresh: true, forceRefresh: true);
   }
+
+  Future<void> refreshBackground() async {
+    try {
+      var response = await _productRepository.getMyProducts(
+        forceRefresh: true,
+      );
+
+      var listData = response['list'];
+      var list = _convertToList(listData);
+
+      var oldDataJson = products.toString();
+      var newDataJson = list.toString();
+
+      if (oldDataJson != newDataJson) {
+        products.value = list;
+      }
+    } catch (e) {
+      debugPrint('后台刷新商品失败: $e');
+    }
+  }
 }

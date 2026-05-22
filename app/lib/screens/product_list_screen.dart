@@ -7,9 +7,14 @@ import '../viewmodels/product_viewmodel.dart';
 import '../utils/theme.dart';
 import '../widgets/common/app_bottom_navigation_bar.dart';
 
-class ProductListScreen extends StatelessWidget {
+class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
 
+  @override
+  State<ProductListScreen> createState() => _ProductListScreenState();
+}
+
+class _ProductListScreenState extends State<ProductListScreen> with WidgetsBindingObserver {
   String _getStatusText(int status) {
     switch (status) {
       case 0:
@@ -34,6 +39,26 @@ class ProductListScreen extends StatelessWidget {
       default:
         return const Color(0xFF999999);
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final ProductListViewModel viewModel = Get.find<ProductListViewModel>();
+      viewModel.refreshBackground();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

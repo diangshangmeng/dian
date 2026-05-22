@@ -10,13 +10,37 @@ import '../utils/theme.dart';
 import '../viewmodels/home_viewmodel.dart';
 import '../widgets/common/app_bottom_navigation_bar.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   HomeScreen({super.key});
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final RefreshController _refreshController =
       RefreshController(initialRefresh: false);
 
   final HomeViewModel _viewModel = Get.find<HomeViewModel>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _viewModel.refreshBackground();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   void _onRefresh() async {
     _viewModel.refreshData();
