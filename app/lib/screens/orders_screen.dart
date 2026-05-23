@@ -100,6 +100,31 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return '${date.month}-${date.day} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
   }
 
+  Widget _buildCountdown(Map<String, dynamic> order) {
+    if (order['expired_at'] == null) return const SizedBox.shrink();
+    try {
+      DateTime expiredAt = DateTime.parse(order['expired_at']);
+      Duration diff = expiredAt.difference(DateTime.now());
+
+      if (diff.isNegative) {
+        return Text('已过期',
+            style: TextStyle(fontSize: 12.sp, color: Colors.red));
+      }
+
+      int hours = diff.inHours;
+      int minutes = diff.inMinutes % 60;
+      int seconds = diff.inSeconds % 60;
+
+      return Text('$hours:$minutes:$seconds',
+          style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w600,
+              color: Colors.orange));
+    } catch (e) {
+      return const SizedBox.shrink();
+    }
+  }
+
   void _goToDetail(String orderNo) {
     context.push('/order/detail?orderNo=$orderNo');
   }
@@ -114,18 +139,50 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
+  String _getOrderNo(Map<String, dynamic> order) {
+    return order['order_no']?.toString() ?? order['orderNo']?.toString() ?? '';
+  }
+
+  bool _isSellOrder(Map<String, dynamic> order) {
+    String orderNo = _getOrderNo(order);
+    return _sellOrders.any((o) => _getOrderNo(o) == orderNo);
+  }
+
+  bool _isBuyOrder(Map<String, dynamic> order) {
+    String orderNo = _getOrderNo(order);
+    return _buyOrders.any((o) => _getOrderNo(o) == orderNo);
+  }
+
   List<Map<String, dynamic>> _getFilteredOrders() {
     List<Map<String, dynamic>> allOrders = [..._buyOrders, ..._sellOrders];
 
+    Map<String, Map<String, dynamic>> uniqueOrders = {};
+    for (var order in allOrders) {
+      String orderNo =
+          order['order_no']?.toString() ?? order['orderNo']?.toString() ?? '';
+      if (orderNo.isNotEmpty && !uniqueOrders.containsKey(orderNo)) {
+        uniqueOrders[orderNo] = order;
+      }
+    }
+    allOrders = uniqueOrders.values.toList();
+
     switch (_selectedTab) {
-      case 0:
-        return allOrders;
-      case 1:
-        return allOrders.where((order) => order['status'] == 0).toList();
-      case 2:
-        return allOrders.where((order) => order['status'] == 1).toList();
-      case 3:
+      case 0: // 订单
+        return allOrders.where((order) {
+          if (order['status'] == 1 && _isSellOrder(order)) return true;
+          if (order['status'] == 0 && _isBuyOrder(order)) return true;
+          return false;
+        }).toList();
+      case 1: // 交易中
+        return allOrders.where((order) {
+          if (order['status'] == 1 && _isBuyOrder(order)) return true;
+          if (order['status'] == 0 && _isSellOrder(order)) return true;
+          return false;
+        }).toList();
+      case 2: // 已完成
         return allOrders.where((order) => order['status'] == 2).toList();
+      case 3: // 全部
+        return allOrders;
       default:
         return allOrders;
     }
@@ -147,10 +204,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     color: AppTheme.bgSecondary,
                     child: Row(
                       children: [
-                        _buildTab(0, '全部'),
-                        _buildTab(1, '未付款'),
-                        _buildTab(2, '已付款'),
-                        _buildTab(3, '已完成'),
+                        _buildTab(0, '订单'),
+                        _buildTab(1, '交易中'),
+                        _buildTab(2, '已完成'),
+                        _buildTab(3, '全部'),
                       ],
                     ),
                   ),
@@ -195,15 +252,38 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                               Text(item['order_no'] ?? '',
                                                   style: const TextStyle(
                                                       fontSize: 14)),
-                                              Text(
-                                                _getStatusText(
-                                                    item['status'] ?? 0),
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: _getStatusColor(
-                                                      item['status'] ?? 0),
-                                                ),
+                                              Row(
+                                                children: [
+                                                  if (_selectedTab == 0)
+                                                    if (item['status'] == 1 &&
+                                                        _isSellOrder(item))
+                                                      Text(
+                                                        '已付款请确认',
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: Colors.red,
+                                                        ),
+                                                      )
+                                                    else if (item['status'] ==
+                                                            0 &&
+                                                        _isBuyOrder(item))
+                                                      _buildCountdown(item),
+                                                  if (_selectedTab != 0)
+                                                    Text(
+                                                      _getStatusText(
+                                                          item['status'] ?? 0),
+                                                      style: TextStyle(
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: _getStatusColor(
+                                                            item['status'] ??
+                                                                0),
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
                                             ],
                                           ),
