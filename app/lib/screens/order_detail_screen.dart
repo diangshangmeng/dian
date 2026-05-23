@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../config/env.dart';
 import '../services/api_provider.dart';
+import '../utils/storage.dart';
 import '../utils/theme.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -115,12 +116,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  String _getStatusText(int status) {
+  String _getStatusText(int status, item) {
+    String? statusText = '已付款';
+    String? currentUserPhone = _getCurrentUserPhone();
+    String? orderSellerPhone = item['seller_phone']?.toString();
+    bool isSeller = currentUserPhone == orderSellerPhone;
     switch (status) {
       case 0:
         return '未付款';
       case 1:
-        return '已付款待确认';
+        if (isSeller) statusText = '请确认';
+        return statusText;
       case 2:
         return '交易完成';
       case 3:
@@ -132,19 +138,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  Color _getStatusColor(int status) {
+  Color _getSellerStatusColor(item) {
+    int? status = item['status'] ?? 0;
+    String? currentUserPhone = _getCurrentUserPhone();
+    String? orderSellerPhone = item['seller_phone']?.toString();
+    bool isSeller = currentUserPhone == orderSellerPhone;
+    Color color = AppTheme.info;
+
     switch (status) {
       case 0:
         return AppTheme.warning;
       case 1:
-        return AppTheme.info;
+        if (isSeller) color = AppTheme.error;
+        return color;
       case 2:
         return AppTheme.success;
       case 3:
+        return AppTheme.textTertiary;
       case 4:
         return AppTheme.textTertiary;
       default:
-        return AppTheme.textSecondary;
+        return AppTheme.textTertiary;
     }
   }
 
@@ -245,6 +259,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  String? _getCurrentUserPhone() {
+    final userInfo = StorageUtil.getUserInfo();
+    return userInfo?['phone']?.toString();
+  }
+
   Widget _buildBuyerPendingPayment() {
     String? paymentCodeUrl =
         _orderDetail!['payment_code_image_url']?.toString();
@@ -329,7 +348,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _buildSellerWaitingConfirmation() {
+  Widget _buildBuyerWaitingConfirmation() {
     String? paymentVoucher = _orderDetail!['payment_voucher']?.toString();
     return Column(
       children: [
@@ -385,6 +404,62 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         const Center(
           child: Text('等待卖家确认...', style: TextStyle(color: AppTheme.info)),
         ),
+      ],
+    );
+  }
+
+  Widget _buildSellerWaitingConfirmation() {
+    String? paymentVoucher = _orderDetail!['payment_voucher']?.toString();
+    return Column(
+      children: [
+        if (paymentVoucher != null && paymentVoucher.isNotEmpty) ...[
+          Container(
+            decoration: BoxDecoration(
+              color: AppTheme.bgSecondary,
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            padding: EdgeInsets.all(16.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('买家付款凭证',
+                    style:
+                        TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                SizedBox(height: 12.h),
+                GestureDetector(
+                  onTap: () => _showFullScreenImage(paymentVoucher),
+                  child: Container(
+                    width: double.infinity,
+                    height: 200.h,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(color: AppTheme.borderColor),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8.r),
+                      child: Image.network(
+                        _getFullImageUrl(paymentVoucher),
+                        fit: BoxFit.contain,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Center(child: Text('凭证加载失败'));
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                const Text('点击图片查看大图',
+                    style:
+                        TextStyle(fontSize: 12, color: AppTheme.textTertiary)),
+              ],
+            ),
+          ),
+        ],
         SizedBox(height: 20.h),
         Row(
           children: [
@@ -455,7 +530,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       case 0:
         return _buildBuyerPendingPayment();
       case 1:
-        return _buildSellerWaitingConfirmation();
+        String? currentUserPhone = _getCurrentUserPhone();
+        String? orderSellerPhone = _orderDetail!['seller_phone']?.toString();
+        bool isSeller = currentUserPhone == orderSellerPhone;
+        if (isSeller) {
+          return _buildSellerWaitingConfirmation();
+        } else {
+          return _buildBuyerWaitingConfirmation();
+        }
       case 2:
         return _buildBuyerCompleted();
       case 3:
@@ -529,10 +611,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               Text('订单号: ${_orderDetail!['order_no']}'),
                               Text(
                                 _getStatusText(
-                                    _orderDetail!['status'] as int? ?? 0),
+                                    _orderDetail!['status'] as int? ?? 0,
+                                    _orderDetail),
                                 style: TextStyle(
-                                    color: _getStatusColor(
-                                        _orderDetail!['status'] as int? ?? 0)),
+                                    color: _getSellerStatusColor(_orderDetail)),
                               ),
                             ],
                           ),

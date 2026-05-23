@@ -7,6 +7,7 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import '../services/api_provider.dart';
 import '../utils/theme.dart';
+import '../utils/storage.dart';
 import '../widgets/common/app_bottom_navigation_bar.dart';
 
 class OrdersScreen extends StatefulWidget {
@@ -75,12 +76,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _refreshController.refreshCompleted();
   }
 
-  String _getStatusText(int status) {
+  String? _getCurrentUserPhone() {
+    final userInfo = StorageUtil.getUserInfo();
+    return userInfo?['phone']?.toString();
+  }
+
+  String _getStatusText(int status, item) {
+    String? statusText = '已付款';
+    String? currentUserPhone = _getCurrentUserPhone();
+    String? orderSellerPhone = item['counterparty_phone']?.toString();
+    bool isSeller = currentUserPhone == orderSellerPhone;
     switch (status) {
       case 0:
         return '未付款';
       case 1:
-        return '已付款待确认';
+        if (isSeller) statusText = '请确认';
+        return statusText;
       case 2:
         return '交易完成';
       case 3:
@@ -92,12 +103,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  Color _getStatusColor(int status) {
+  Color _getSellerStatusColor(item) {
+    int? status = item['status'] ?? 0;
+    String? currentUserPhone = _getCurrentUserPhone();
+    String? orderSellerPhone = item['counterparty_phone']?.toString();
+    bool isSeller = currentUserPhone == orderSellerPhone;
+    Color color = AppTheme.info;
+
     switch (status) {
       case 0:
         return AppTheme.warning;
       case 1:
-        return AppTheme.info;
+        if (isSeller) color = AppTheme.error;
+        return color;
       case 2:
         return AppTheme.success;
       case 3:
@@ -276,12 +294,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                     if (item['status'] == 1 &&
                                                         _isSellOrder(item))
                                                       Text(
-                                                        '已付款请确认',
+                                                        '请确认',
                                                         style: TextStyle(
                                                           fontSize: 14,
                                                           fontWeight:
                                                               FontWeight.w600,
-                                                          color: Colors.red,
+                                                          color: AppTheme.error,
                                                         ),
                                                       )
                                                     else if (item['status'] ==
@@ -291,14 +309,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                                   if (_selectedTab != 0)
                                                     Text(
                                                       _getStatusText(
-                                                          item['status'] ?? 0),
+                                                          item['status'] ?? 0,
+                                                          item),
                                                       style: TextStyle(
                                                         fontSize: 14,
                                                         fontWeight:
                                                             FontWeight.w600,
-                                                        color: _getStatusColor(
-                                                            item['status'] ??
-                                                                0),
+                                                        color:
+                                                            _getSellerStatusColor(
+                                                                item),
                                                       ),
                                                     ),
                                                 ],
