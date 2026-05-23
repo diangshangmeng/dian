@@ -63,6 +63,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      debugPrint('加载订单失败: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;
@@ -76,16 +77,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _refreshController.refreshCompleted();
   }
 
-  String? _getCurrentUserPhone() {
-    final userInfo = StorageUtil.getUserInfo();
-    return userInfo?['phone']?.toString();
-  }
-
   String _getStatusText(int status, item) {
     String? statusText = '已付款';
-    String? currentUserPhone = _getCurrentUserPhone();
-    String? orderSellerPhone = item['counterparty_phone']?.toString();
-    bool isSeller = currentUserPhone == orderSellerPhone;
+    String? orderSellerPhone = item['order_type']?.toString();
+    bool isSeller = orderSellerPhone == 'sell';
     switch (status) {
       case 0:
         return '未付款';
@@ -105,9 +100,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Color _getSellerStatusColor(item) {
     int? status = item['status'] ?? 0;
-    String? currentUserPhone = _getCurrentUserPhone();
-    String? orderSellerPhone = item['counterparty_phone']?.toString();
-    bool isSeller = currentUserPhone == orderSellerPhone;
+    String? orderSellerPhone = item['order_type']?.toString();
+    bool isSeller = orderSellerPhone == 'sell';
     Color color = AppTheme.info;
 
     switch (status) {
@@ -163,16 +157,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   void _goToDetail(String orderNo) {
     context.push('/order/detail?orderNo=$orderNo');
-  }
-
-  void _confirmOrder(String orderNo) async {
-    try {
-      await ApiProvider.confirmOrder(orderNo);
-      BotToast.showText(text: '确认成功');
-      _loadOrders();
-    } catch (e) {
-      BotToast.showText(text: '确认失败');
-    }
   }
 
   String _getOrderNo(Map<String, dynamic> order) {
