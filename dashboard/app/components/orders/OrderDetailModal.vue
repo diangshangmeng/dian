@@ -18,8 +18,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
-  'cancel': [orderNo: string]
   'seller-confirm': [orderNo: string]
+  'seller-cancel': [orderNo: string]
 }>()
 
 const runtimeConfig = useRuntimeConfig()
@@ -55,20 +55,14 @@ function formatPrice(price: number): string {
   }).format(yuan)
 }
 
-function handleCancel() {
-  if (props.order) {
-    emit('cancel', props.order.order_no)
-  }
-}
-
-const canCancel = computed(() => {
+const canSellerCancel = computed(() => {
   if (!props.order) return false
-  return props.order.status === ORDER_STATUS_UNPAID || props.order.status === ORDER_STATUS_PAID
+  return props.order.status === ORDER_STATUS_PAID
 })
 
 const canConfirm = computed(() => {
   if (!props.order) return false
-  return props.order.status === ORDER_STATUS_COMPLETED
+  return props.order.status === ORDER_STATUS_PAID
 })
 
 const paymentVoucherUrl = computed(() => {
@@ -224,16 +218,16 @@ const productImageUrl = computed(() => {
     <template #footer>
       <div class="flex justify-end gap-3">
         <UButton
-          v-if="canCancel"
+          v-if="canConfirm"
           color="success"
           @click="emit('seller-confirm', order.order_no)"
         >
           确认订单
         </UButton>
         <UButton
-          v-if="canCancel"
+          v-if="canSellerCancel"
           color="error"
-          @click="handleCancel"
+          @click="emit('seller-cancel', order.order_no)"
         >
           取消订单
         </UButton>

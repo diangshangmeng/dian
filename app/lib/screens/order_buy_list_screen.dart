@@ -38,7 +38,7 @@ class _OrderBuyListScreenState extends State<OrderBuyListScreen> {
       var data = response.data['data'];
 
       setState(() {
-        _orders = List<Map<String, dynamic>>.from(data['list'] ?? []);
+        _orders = List<Map<String, dynamic>>.from(data['orders'] ?? []);
         _isLoading = false;
       });
     } catch (e) {
@@ -105,7 +105,7 @@ class _OrderBuyListScreenState extends State<OrderBuyListScreen> {
                     itemBuilder: (context, index) {
                       var item = _orders[index];
                       return GestureDetector(
-                        onTap: () => _goToDetail(item['orderNo']),
+                        onTap: () => _goToDetail(item['order_no']),
                         child: Container(
                           margin: EdgeInsets.only(bottom: 12.h),
                           padding: EdgeInsets.all(16.w),
@@ -118,7 +118,7 @@ class _OrderBuyListScreenState extends State<OrderBuyListScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(item['orderNo'], style: const TextStyle(fontSize: 14)),
+                                  Text(item['order_no'], style: const TextStyle(fontSize: 14)),
                                   Text(
                                     _getStatusText(item['status']),
                                     style: TextStyle(
@@ -133,12 +133,12 @@ class _OrderBuyListScreenState extends State<OrderBuyListScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('¥${item['sellingPrice']}',
+                                  Text('¥${(item['price'] ?? 0) / 100}',
                                       style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                           color: Color(0xFF007AFF))),
-                                  Text(_formatTime(item['createdAt']),
+                                  Text(_formatTime(item['created_at']),
                                       style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
                                 ],
                               ),

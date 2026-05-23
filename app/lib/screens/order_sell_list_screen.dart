@@ -39,7 +39,7 @@ class _OrderSellListScreenState extends State<OrderSellListScreen> {
       var data = response.data['data'];
 
       setState(() {
-        _orders = List<Map<String, dynamic>>.from(data['list'] ?? []);
+        _orders = List<Map<String, dynamic>>.from(data['orders'] ?? []);
         _isLoading = false;
       });
     } catch (e) {
@@ -131,8 +131,8 @@ class _OrderSellListScreenState extends State<OrderSellListScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 GestureDetector(
-                                  onTap: () => _goToDetail(item['orderNo']),
-                                  child: Text(item['orderNo'], style: const TextStyle(fontSize: 14)),
+                                  onTap: () => _goToDetail(item['order_no']),
+                                  child: Text(item['order_no'], style: const TextStyle(fontSize: 14)),
                                 ),
                                 Text(
                                   _getStatusText(item['status']),
@@ -148,12 +148,12 @@ class _OrderSellListScreenState extends State<OrderSellListScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('¥${item['sellingPrice']}',
+                                Text('¥${(item['price'] ?? 0) / 100}',
                                     style: const TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: Color(0xFF007AFF))),
-                                Text(_formatTime(item['createdAt']),
+                                Text(_formatTime(item['created_at']),
                                     style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
                               ],
                             ),
@@ -168,7 +168,7 @@ class _OrderSellListScreenState extends State<OrderSellListScreen> {
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
                                     ElevatedButton(
-                                      onPressed: () => _confirmOrder(item['orderNo']),
+                                      onPressed: () => _confirmOrder(item['order_no']),
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: const Color(0xFF52C41A),
                                         shape: RoundedRectangleBorder(

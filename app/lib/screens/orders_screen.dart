@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bot_toast/bot_toast.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import '../services/api_provider.dart';
 import '../utils/theme.dart';
 import '../widgets/common/app_bottom_navigation_bar.dart';
-
-enum OrderTab { all, pending, reviewing, completed }
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -17,10 +16,12 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  OrderTab _currentTab = OrderTab.all;
+  final RefreshController _refreshController =
+      RefreshController(initialRefresh: false);
   List<Map<String, dynamic>> _buyOrders = [];
   List<Map<String, dynamic>> _sellOrders = [];
   bool _isLoading = true;
+  int _selectedTab = 0;
 
   @override
   void initState() {
@@ -37,27 +38,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
       var buyResponse = await ApiProvider.getMyBuyOrders();
       var sellResponse = await ApiProvider.getMySellOrders();
 
-      debugPrint('========== 买入订单响应 ==========');
-      debugPrint('完整响应: ${buyResponse.data}');
-
-      debugPrint('========== 卖出订单响应 ==========');
-      debugPrint('完整响应: ${sellResponse.data}');
+      var buyData = buyResponse.data['data'];
+      var sellData = sellResponse.data['data'];
 
       setState(() {
-        _buyOrders = List<Map<String, dynamic>>.from(buyResponse.data['data']?['orders'] ?? []);
-        _sellOrders = List<Map<String, dynamic>>.from(sellResponse.data['data']?['orders'] ?? []);
+        _buyOrders = List<Map<String, dynamic>>.from(buyData['orders'] ?? []);
+        _sellOrders = List<Map<String, dynamic>>.from(sellData['orders'] ?? []);
         _isLoading = false;
       });
-
-      debugPrint('========== 解析后数据 ==========');
-      debugPrint('买入订单数量: ${_buyOrders.length}');
-      debugPrint('卖出订单数量: ${_sellOrders.length}');
-      if (_buyOrders.isNotEmpty) {
-        debugPrint('买入订单示例: ${_buyOrders.first}');
-      }
     } catch (e) {
-      debugPrint('========== 加载订单失败 ==========');
-      debugPrint('错误: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;
@@ -65,19 +54,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  List<Map<String, dynamic>> _getFilteredOrders() {
-    List<Map<String, dynamic>> allOrders = [..._buyOrders, ..._sellOrders];
-    
-    switch (_currentTab) {
-      case OrderTab.all:
-        return allOrders;
-      case OrderTab.pending:
-        return allOrders.where((order) => order['status'] == 0).toList();
-      case OrderTab.reviewing:
-        return allOrders.where((order) => order['status'] == 1).toList();
-      case OrderTab.completed:
-        return allOrders.where((order) => order['status'] == 2).toList();
-    }
+  void _onRefresh() async {
+    _loadOrders();
+    await Future.delayed(const Duration(milliseconds: 500));
+    _refreshController.refreshCompleted();
   }
 
   String _getStatusText(int status) {
@@ -125,59 +105,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   void _confirmOrder(String orderNo) async {
-    BotToast.showLoading();
     try {
       await ApiProvider.confirmOrder(orderNo);
       BotToast.showText(text: '确认成功');
       _loadOrders();
     } catch (e) {
-      BotToast.showText(text: '操作失败');
-    } finally {
-      BotToast.closeAllLoading();
+      BotToast.showText(text: '确认失败');
     }
   }
 
-  Widget _buildTabBar() {
-    return Row(
-      children: [
-        _buildTab(OrderTab.all, '全部'),
-        _buildTab(OrderTab.pending, '未付款'),
-        _buildTab(OrderTab.reviewing, '已付款'),
-        _buildTab(OrderTab.completed, '已完成'),
-      ],
-    );
-  }
+  List<Map<String, dynamic>> _getFilteredOrders() {
+    List<Map<String, dynamic>> allOrders = [..._buyOrders, ..._sellOrders];
 
-  Widget _buildTab(OrderTab tab, String label) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _currentTab = tab;
-          });
-        },
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 12.h),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: _currentTab == tab ? AppTheme.primaryBlue : Colors.transparent,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: _currentTab == tab ? FontWeight.bold : FontWeight.normal,
-              color: _currentTab == tab ? AppTheme.primaryBlue : AppTheme.textSecondary,
-            ),
-          ),
-        ),
-      ),
-    );
+    switch (_selectedTab) {
+      case 0:
+        return allOrders;
+      case 1:
+        return allOrders.where((order) => order['status'] == 0).toList();
+      case 2:
+        return allOrders.where((order) => order['status'] == 1).toList();
+      case 3:
+        return allOrders.where((order) => order['status'] == 2).toList();
+      default:
+        return allOrders;
+    }
   }
 
   @override
@@ -194,141 +145,212 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 children: [
                   Container(
                     color: AppTheme.bgSecondary,
-                    child: _buildTabBar(),
+                    child: Row(
+                      children: [
+                        _buildTab(0, '全部'),
+                        _buildTab(1, '未付款'),
+                        _buildTab(2, '已付款'),
+                        _buildTab(3, '已完成'),
+                      ],
+                    ),
                   ),
                   Expanded(
                     child: filteredOrders.isEmpty
                         ? const Center(
-                            child: Text('暂无订单记录', style: TextStyle(color: AppTheme.textTertiary)),
+                            child: Text('暂无订单记录',
+                                style: TextStyle(color: AppTheme.textTertiary)),
                           )
-                        : ListView.builder(
-                            padding: EdgeInsets.all(16.w),
-                            itemCount: filteredOrders.length,
-                            itemBuilder: (context, index) {
-                              var item = filteredOrders[index];
-                              return GestureDetector(
-                                onTap: () => _goToDetail(item['order_no'] ?? ''),
-                                child: Container(
-                                  margin: EdgeInsets.only(bottom: 12.h),
-                                  padding: EdgeInsets.all(16.w),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.bgSecondary,
-                                    borderRadius: BorderRadius.circular(12.r),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(item['order_no'] ?? '', style: const TextStyle(fontSize: 14)),
-                                          Text(
-                                            _getStatusText(item['status'] ?? 0),
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                              color: _getStatusColor(item['status'] ?? 0),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      SizedBox(height: 12.h),
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 70.w,
-                                            height: 70.h,
-                                            decoration: BoxDecoration(
-                                              borderRadius: BorderRadius.circular(8.r),
-                                              color: const Color(0xFFE0E0E0),
-                                            ),
-                                            child: ClipRRect(
-                                              borderRadius: BorderRadius.circular(8.r),
-                                              child: item['product_image_url'] != null && item['product_image_url'].toString().isNotEmpty
-                                                  ? Image.network(
-                                                      item['product_image_url'],
-                                                      fit: BoxFit.cover,
-                                                      errorBuilder: (context, error, stackTrace) {
-                                                        return const Icon(Icons.image, color: Color(0xFF999999));
-                                                      },
-                                                    )
-                                                  : const Icon(Icons.image, color: Color(0xFF999999)),
-                                            ),
-                                          ),
-                                          SizedBox(width: 12.w),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  item['product_title'] ?? '',
-                                                  style: const TextStyle(
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                                SizedBox(height: 8.h),
-                                                Row(
-                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                  children: [
-                                                    Column(
-                                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                                      children: [
-                                                        SizedBox(height: 4.h),
-                                                        Text(
-                                                          '¥${(item['price'] ?? 0) / 100}',
-                                                          style: const TextStyle(
-                                                            fontSize: 18,
-                                                            fontWeight: FontWeight.bold,
-                                                            color: AppTheme.primaryBlue,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    Text(
-                                                      _formatTime(item['created_at'] ?? ''),
-                                                      style: const TextStyle(fontSize: 12, color: AppTheme.textTertiary),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      if (item['status'] == 1)
-                                        Container(
-                                          margin: EdgeInsets.only(top: 12.h),
-                                          padding: EdgeInsets.only(top: 12.h),
-                                          decoration: const BoxDecoration(
-                                            border: Border(top: BorderSide(color: AppTheme.borderLight)),
-                                          ),
+                        : SmartRefresher(
+                            controller: _refreshController,
+                            onRefresh: _onRefresh,
+                            child: ListView.builder(
+                              padding: EdgeInsets.all(16.w),
+                              itemCount: filteredOrders.length,
+                              itemBuilder: (context, index) {
+                                var item = filteredOrders[index];
+                                return GestureDetector(
+                                  onTap: () =>
+                                      _goToDetail(item['order_no'] ?? ''),
+                                  child: Container(
+                                    margin: EdgeInsets.only(bottom: 16.h),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12.r),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.08),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Padding(
+                                          padding: EdgeInsets.all(16.w),
                                           child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.end,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: [
-                                              ElevatedButton(
-                                                onPressed: () => _confirmOrder(item['order_no'] ?? ''),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: AppTheme.success,
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius: BorderRadius.circular(6.r),
-                                                  ),
+                                              Text(item['order_no'] ?? '',
+                                                  style: const TextStyle(
+                                                      fontSize: 14)),
+                                              Text(
+                                                _getStatusText(
+                                                    item['status'] ?? 0),
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: _getStatusColor(
+                                                      item['status'] ?? 0),
                                                 ),
-                                                child: const Text('确认收款', style: TextStyle(color: Colors.white)),
                                               ),
                                             ],
                                           ),
                                         ),
-                                    ],
+                                        Padding(
+                                          padding: EdgeInsets.fromLTRB(
+                                              16.w, 0, 16.w, 16.h),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 70.w,
+                                                height: 70.h,
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          8.r),
+                                                  color:
+                                                      const Color(0xFFE0E0E0),
+                                                ),
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          8.r),
+                                                  child: item['product_image_url'] !=
+                                                              null &&
+                                                          item['product_image_url']
+                                                              .toString()
+                                                              .isNotEmpty
+                                                      ? Image.network(
+                                                          item[
+                                                              'product_image_url'],
+                                                          fit: BoxFit.cover,
+                                                          errorBuilder:
+                                                              (context, error,
+                                                                  stackTrace) {
+                                                            return const Center(
+                                                                child: Icon(
+                                                                    Icons.image,
+                                                                    color: Color(
+                                                                        0xFFCCCCCC)));
+                                                          },
+                                                        )
+                                                      : const Center(
+                                                          child: Icon(
+                                                              Icons.image,
+                                                              color: Color(
+                                                                  0xFFCCCCCC))),
+                                                ),
+                                              ),
+                                              SizedBox(width: 12.w),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      item['product_title'] ??
+                                                          '',
+                                                      style: const TextStyle(
+                                                        fontSize: 15,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                    SizedBox(height: 8.h),
+                                                    Row(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .spaceBetween,
+                                                      children: [
+                                                        Text(
+                                                          '¥${(item['price'] ?? 0) / 100}',
+                                                          style:
+                                                              const TextStyle(
+                                                            fontSize: 18,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                            color: AppTheme
+                                                                .primaryBlue,
+                                                          ),
+                                                        ),
+                                                        Text(
+                                                          _formatTime(item[
+                                                                  'created_at'] ??
+                                                              ''),
+                                                          style: const TextStyle(
+                                                              fontSize: 12,
+                                                              color: AppTheme
+                                                                  .textTertiary),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
+                            ),
                           ),
                   ),
                 ],
               ),
       ),
       bottomNavigationBar: const AppBottomNavigationBar(currentIndex: 2),
+    );
+  }
+
+  Widget _buildTab(int index, String label) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedTab = index;
+          });
+        },
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 12.h),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: _selectedTab == index
+                    ? AppTheme.primaryBlue
+                    : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight:
+                  _selectedTab == index ? FontWeight.w600 : FontWeight.normal,
+              color: _selectedTab == index
+                  ? AppTheme.primaryBlue
+                  : AppTheme.textSecondary,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

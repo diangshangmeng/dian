@@ -114,8 +114,9 @@ func UploadImage(c *gin.Context) {
 	}
 
 	url := fmt.Sprintf("/uploads/%s/%s/%s", userPhone, dirType, fileName)
+	fullUrl := util.GetFullImageURL(url)
 	result := gin.H{
-		"url": url,
+		"url": fullUrl,
 		"type": req.ImageType,
 	}
 
@@ -188,8 +189,9 @@ func UploadAuthImage(c *gin.Context) {
 	}
 
 	url := fmt.Sprintf("/uploads/%s/auth/%s", userPhone, fileName)
+	fullUrl := util.GetFullImageURL(url)
 	result := gin.H{
-		"url": url,
+		"url": fullUrl,
 		"type": req.ImageType,
 	}
 
@@ -283,10 +285,11 @@ func UploadOrderImage(c *gin.Context) {
 	}
 
 	url := fmt.Sprintf("/uploads/%s/order/%s", userPhone, fileName)
-	util.GetLogger().Info("UploadOrderImage - 上传成功", util.StringField("url", url))
+	fullUrl := util.GetFullImageURL(url)
+	util.GetLogger().Info("UploadOrderImage - 上传成功", util.StringField("url", fullUrl))
 	
 	result := gin.H{
-		"url": url,
+		"url": fullUrl,
 		"type": req.ImageType,
 		"order_no": req.OrderNo,
 	}

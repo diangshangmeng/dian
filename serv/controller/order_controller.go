@@ -95,8 +95,8 @@ func CreateOrder(c *gin.Context) {
 			"order_no":               order.OrderNo,
 			"product_title":          order.ProductTitle,
 			"product_description":    order.ProductDescription,
-			"product_image_url":      order.ProductImageURL,
-			"payment_code_image_url": order.PaymentCodeImageURL,
+			"product_image_url":      util.GetFullImageURL(order.ProductImageURL),
+			"payment_code_image_url": util.GetFullImageURL(order.PaymentCodeImageURL),
 			"price":                  order.Price,
 			"expired_at":             order.ExpiredAt.Format(time.RFC3339),
 		},
@@ -245,7 +245,7 @@ func GetMyBuyOrders(c *gin.Context) {
 		orderItems = append(orderItems, OrderListItem{
 			OrderNo:           order.OrderNo,
 			ProductTitle:      order.ProductTitle,
-			ProductImageURL:   order.ProductImageURL,
+			ProductImageURL:   util.GetFullImageURL(order.ProductImageURL),
 			Price:             order.Price,
 			Status:            order.Status,
 			StatusText:        GetStatusText(order.Status),
@@ -253,7 +253,7 @@ func GetMyBuyOrders(c *gin.Context) {
 			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
 			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
 			CounterpartyPhone: MaskPhone(order.SellerPhone),
-			PaymentVoucher:    order.PaymentVoucher,
+			PaymentVoucher:    util.GetFullImageURL(order.PaymentVoucher),
 		})
 	}
 
@@ -295,7 +295,7 @@ func GetMySellOrders(c *gin.Context) {
 		orderItems = append(orderItems, OrderListItem{
 			OrderNo:           order.OrderNo,
 			ProductTitle:      order.ProductTitle,
-			ProductImageURL:   order.ProductImageURL,
+			ProductImageURL:   util.GetFullImageURL(order.ProductImageURL),
 			Price:             order.Price,
 			Status:            order.Status,
 			StatusText:        GetStatusText(order.Status),
@@ -303,7 +303,7 @@ func GetMySellOrders(c *gin.Context) {
 			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
 			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
 			CounterpartyPhone: MaskPhone(order.BuyerPhone),
-			PaymentVoucher:    order.PaymentVoucher,
+			PaymentVoucher:    util.GetFullImageURL(order.PaymentVoucher),
 		})
 	}
 
@@ -353,11 +353,11 @@ func GetOrderDetail(c *gin.Context) {
 		ProductDescription:  order.ProductDescription,
 		SellerID:            order.SellerID,
 		SellerPhone:         order.SellerPhone,
-		ProductImageURL:     order.ProductImageURL,
-		PaymentCodeImageURL: order.PaymentCodeImageURL,
+		ProductImageURL:     util.GetFullImageURL(order.ProductImageURL),
+		PaymentCodeImageURL: util.GetFullImageURL(order.PaymentCodeImageURL),
 		BuyerID:             order.BuyerID,
 		BuyerPhone:          order.BuyerPhone,
-		PaymentVoucher:      order.PaymentVoucher,
+		PaymentVoucher:      util.GetFullImageURL(order.PaymentVoucher),
 		Status:              order.Status,
 		StatusText:          GetStatusText(order.Status),
 		OrderType:           orderType,
@@ -403,7 +403,7 @@ func GetAppBuyerOrders(c *gin.Context) {
 		orderItems = append(orderItems, OrderListItem{
 			OrderNo:           order.OrderNo,
 			ProductTitle:      order.ProductTitle,
-			ProductImageURL:   order.ProductImageURL,
+			ProductImageURL:   util.GetFullImageURL(order.ProductImageURL),
 			Price:             order.Price,
 			Status:            order.Status,
 			StatusText:        GetStatusText(order.Status),
@@ -411,7 +411,7 @@ func GetAppBuyerOrders(c *gin.Context) {
 			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
 			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
 			CounterpartyPhone: MaskPhone(order.SellerPhone),
-			PaymentVoucher:    order.PaymentVoucher,
+			PaymentVoucher:    util.GetFullImageURL(order.PaymentVoucher),
 		})
 	}
 
@@ -459,7 +459,7 @@ func GetAppSellerOrders(c *gin.Context) {
 		orderItems = append(orderItems, OrderListItem{
 			OrderNo:           order.OrderNo,
 			ProductTitle:      order.ProductTitle,
-			ProductImageURL:   order.ProductImageURL,
+			ProductImageURL:   util.GetFullImageURL(order.ProductImageURL),
 			Price:             order.Price,
 			Status:            order.Status,
 			StatusText:        GetStatusText(order.Status),
@@ -467,7 +467,7 @@ func GetAppSellerOrders(c *gin.Context) {
 			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
 			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
 			CounterpartyPhone: MaskPhone(order.BuyerPhone),
-			PaymentVoucher:    order.PaymentVoucher,
+			PaymentVoucher:    util.GetFullImageURL(order.PaymentVoucher),
 		})
 	}
 
@@ -526,7 +526,7 @@ func GetAppAllOrders(c *gin.Context) {
 		orderItems = append(orderItems, OrderListItem{
 			OrderNo:           order.OrderNo,
 			ProductTitle:      order.ProductTitle,
-			ProductImageURL:   order.ProductImageURL,
+			ProductImageURL:   util.GetFullImageURL(order.ProductImageURL),
 			Price:             order.Price,
 			Status:            order.Status,
 			StatusText:        GetStatusText(order.Status),
@@ -534,7 +534,7 @@ func GetAppAllOrders(c *gin.Context) {
 			CreatedAt:         order.CreatedAt.Format(time.RFC3339),
 			ExpiredAt:         order.ExpiredAt.Format(time.RFC3339),
 			CounterpartyPhone: counterpartyPhone,
-			PaymentVoucher:    order.PaymentVoucher,
+			PaymentVoucher:    util.GetFullImageURL(order.PaymentVoucher),
 		})
 	}
 

@@ -75,6 +75,14 @@ func GetPendingUsers(c *gin.Context) {
 		return
 	}
 
+	// 处理用户图片 URL
+	for i := range users {
+		users[i].IDCardFront = util.GetFullImageURL(users[i].IDCardFront)
+		users[i].IDCardBack = util.GetFullImageURL(users[i].IDCardBack)
+		users[i].BusinessLicense = util.GetFullImageURL(users[i].BusinessLicense)
+		users[i].PaymentCode = util.GetFullImageURL(users[i].PaymentCode)
+	}
+
 	util.ResponseSuccess(c, users)
 }
 
@@ -140,6 +148,14 @@ func GetAllUsers(c *gin.Context) {
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
+	}
+
+	// 处理用户图片 URL
+	for i := range users {
+		users[i].IDCardFront = util.GetFullImageURL(users[i].IDCardFront)
+		users[i].IDCardBack = util.GetFullImageURL(users[i].IDCardBack)
+		users[i].BusinessLicense = util.GetFullImageURL(users[i].BusinessLicense)
+		users[i].PaymentCode = util.GetFullImageURL(users[i].PaymentCode)
 	}
 
 	util.ResponseSuccess(c, users)
@@ -244,7 +260,7 @@ func GetAllOrders(c *gin.Context) {
 			Price:          order.Price,
 			CreatedAt:      order.CreatedAt.Format(time.RFC3339),
 			ExpiredAt:      order.ExpiredAt.Format(time.RFC3339),
-			PaymentVoucher: order.PaymentVoucher,
+			PaymentVoucher: util.GetFullImageURL(order.PaymentVoucher),
 		})
 	}
 
@@ -281,11 +297,11 @@ func AdminGetOrderDetail(c *gin.Context) {
 		ProductDescription:  order.ProductDescription,
 		SellerID:            order.SellerID,
 		SellerPhone:         order.SellerPhone,
-		ProductImageURL:     order.ProductImageURL,
-		PaymentCodeImageURL: order.PaymentCodeImageURL,
+		ProductImageURL:     util.GetFullImageURL(order.ProductImageURL),
+		PaymentCodeImageURL: util.GetFullImageURL(order.PaymentCodeImageURL),
 		BuyerID:             order.BuyerID,
 		BuyerPhone:          order.BuyerPhone,
-		PaymentVoucher:      order.PaymentVoucher,
+		PaymentVoucher:      util.GetFullImageURL(order.PaymentVoucher),
 		Status:              order.Status,
 		StatusText:          GetStatusText(order.Status),
 		Price:               order.Price,
@@ -398,6 +414,12 @@ func GetUserDetail(c *gin.Context) {
 		return
 	}
 
+	// 处理用户图片 URL
+	user.IDCardFront = util.GetFullImageURL(user.IDCardFront)
+	user.IDCardBack = util.GetFullImageURL(user.IDCardBack)
+	user.BusinessLicense = util.GetFullImageURL(user.BusinessLicense)
+	user.PaymentCode = util.GetFullImageURL(user.PaymentCode)
+
 	util.ResponseSuccess(c, user)
 }
 
@@ -429,6 +451,14 @@ func SearchUsers(c *gin.Context) {
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
+	}
+
+	// 处理用户图片 URL
+	for i := range users {
+		users[i].IDCardFront = util.GetFullImageURL(users[i].IDCardFront)
+		users[i].IDCardBack = util.GetFullImageURL(users[i].IDCardBack)
+		users[i].BusinessLicense = util.GetFullImageURL(users[i].BusinessLicense)
+		users[i].PaymentCode = util.GetFullImageURL(users[i].PaymentCode)
 	}
 
 	result := gin.H{
@@ -502,6 +532,12 @@ func UpdateUser(c *gin.Context) {
 		util.ResponseBizError(c, err)
 		return
 	}
+
+	// 处理用户图片 URL
+	user.IDCardFront = util.GetFullImageURL(user.IDCardFront)
+	user.IDCardBack = util.GetFullImageURL(user.IDCardBack)
+	user.BusinessLicense = util.GetFullImageURL(user.BusinessLicense)
+	user.PaymentCode = util.GetFullImageURL(user.PaymentCode)
 
 	util.ResponseSuccess(c, user)
 }

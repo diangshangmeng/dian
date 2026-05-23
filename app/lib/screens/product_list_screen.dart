@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:get/get.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart';
 
 import '../viewmodels/product_viewmodel.dart';
 import '../utils/theme.dart';
@@ -15,6 +16,9 @@ class ProductListScreen extends StatefulWidget {
 }
 
 class _ProductListScreenState extends State<ProductListScreen> with WidgetsBindingObserver {
+  final RefreshController _refreshController =
+      RefreshController(initialRefresh: false);
+
   String _getStatusText(int status) {
     switch (status) {
       case 0:
@@ -57,8 +61,16 @@ class _ProductListScreenState extends State<ProductListScreen> with WidgetsBindi
 
   @override
   void dispose() {
+    _refreshController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onRefresh() async {
+    final ProductListViewModel viewModel = Get.find<ProductListViewModel>();
+    viewModel.refreshData();
+    await Future.delayed(const Duration(milliseconds: 500));
+    _refreshController.refreshCompleted();
   }
 
   @override
@@ -83,7 +95,10 @@ class _ProductListScreenState extends State<ProductListScreen> with WidgetsBindi
                   ? const Center(
                       child: Text('暂无商品',
                           style: TextStyle(color: Color(0xFF999999))))
-                  : ListView.builder(
+                  : SmartRefresher(
+                      controller: _refreshController,
+                      onRefresh: _onRefresh,
+                      child: ListView.builder(
                       padding: EdgeInsets.all(16.w),
                       itemCount: viewModel.products.length,
                       itemBuilder: (context, index) {
@@ -202,6 +217,7 @@ class _ProductListScreenState extends State<ProductListScreen> with WidgetsBindi
                           ),
                         );
                       },
+                    ),
                     ),
         ),
       ),

@@ -45,6 +45,10 @@ func CreateProduct(c *gin.Context) {
 		return
 	}
 
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
+
 	util.ResponseSuccess(c, product)
 }
 
@@ -68,6 +72,12 @@ func GetProductList(c *gin.Context) {
 	if err != nil {
 		util.ResponseBizError(c, err)
 		return
+	}
+
+	// 处理商品图片 URL
+	for i := range list {
+		list[i].DisplayImageURL = util.GetFullImageURL(list[i].DisplayImageURL)
+		list[i].PaymentImageURL = util.GetFullImageURL(list[i].PaymentImageURL)
 	}
 
 	result := gin.H{
@@ -101,6 +111,12 @@ func GetProductListForDashboard(c *gin.Context) {
 		return
 	}
 
+	// 处理商品图片 URL
+	for i := range list {
+		list[i].DisplayImageURL = util.GetFullImageURL(list[i].DisplayImageURL)
+		list[i].PaymentImageURL = util.GetFullImageURL(list[i].PaymentImageURL)
+	}
+
 	result := gin.H{
 		"list":      list,
 		"total":     total,
@@ -129,6 +145,10 @@ func GetProductDetail(c *gin.Context) {
 		util.ResponseBizError(c, err)
 		return
 	}
+
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
 
 	util.ResponseSuccess(c, product)
 }
@@ -194,6 +214,10 @@ func UpdateProduct(c *gin.Context) {
 		return
 	}
 
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
+
 	util.ResponseSuccess(c, product)
 }
 
@@ -242,6 +266,12 @@ func GetAppProductList(c *gin.Context) {
 		return
 	}
 
+	// 处理商品图片 URL
+	for i := range list {
+		list[i].DisplayImageURL = util.GetFullImageURL(list[i].DisplayImageURL)
+		list[i].PaymentImageURL = util.GetFullImageURL(list[i].PaymentImageURL)
+	}
+
 	result := gin.H{
 		"list":      list,
 		"total":     total,
@@ -271,6 +301,10 @@ func GetAppProductDetail(c *gin.Context) {
 		return
 	}
 
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
+
 	util.ResponseSuccess(c, product)
 }
 
@@ -297,6 +331,10 @@ func PublishProduct(c *gin.Context) {
 		util.ResponseBizError(c, err)
 		return
 	}
+
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
 
 	util.ResponseSuccess(c, product)
 }
@@ -338,6 +376,10 @@ func UnpublishProduct(c *gin.Context) {
 		return
 	}
 
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
+
 	util.ResponseSuccess(c, product)
 }
 
@@ -364,6 +406,10 @@ func UnlockProduct(c *gin.Context) {
 		util.ResponseBizError(c, err)
 		return
 	}
+
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
 
 	util.ResponseSuccess(c, product)
 }
@@ -396,6 +442,12 @@ func GetMyProducts(c *gin.Context) {
 		log.Printf("[GetMyProducts] 查询失败，error=%v", err)
 		util.ResponseBizError(c, err)
 		return
+	}
+
+	// 处理商品图片 URL
+	for i := range list {
+		list[i].DisplayImageURL = util.GetFullImageURL(list[i].DisplayImageURL)
+		list[i].PaymentImageURL = util.GetFullImageURL(list[i].PaymentImageURL)
 	}
 
 	log.Printf("[GetMyProducts] 查询成功，total=%d", total)
@@ -442,6 +494,10 @@ func AppPublishProduct(c *gin.Context) {
 		util.ResponseBizError(c, err)
 		return
 	}
+
+	// 处理商品图片 URL
+	product.DisplayImageURL = util.GetFullImageURL(product.DisplayImageURL)
+	product.PaymentImageURL = util.GetFullImageURL(product.PaymentImageURL)
 
 	log.Printf("[AppPublishProduct] 成功，productID=%d", id)
 	util.ResponseSuccess(c, product)

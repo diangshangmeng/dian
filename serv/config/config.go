@@ -9,6 +9,8 @@ import (
 
 type Config struct {
 	ServerPort      string
+	ServerHost      string
+	ServerURL       string
 	DBHost          string
 	DBPort          string
 	DBUser          string
@@ -36,6 +38,8 @@ func LoadConfig() error {
 
 	AppConfig = &Config{
 		ServerPort:      getEnv("SERVER_PORT", "8080"),
+		ServerHost:      getEnv("SERVER_HOST", "localhost"),
+		ServerURL:       getEnv("SERVER_URL", "http://localhost:8080"),
 		DBHost:          getEnv("DB_HOST", "localhost"),
 		DBPort:          getEnv("DB_PORT", "3306"),
 		DBUser:          getEnv("DB_USER", "root"),

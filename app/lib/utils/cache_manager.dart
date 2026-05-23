@@ -31,14 +31,20 @@ class CacheManager {
 
   static Future<void> init() async {
     _cacheBox = await Hive.openBox('cache');
+    print('📦 CacheManager init: 缓存盒已打开，现有 ${_cacheBox.length} 条缓存');
   }
 
   static Future<void> set(String key, dynamic value, {int? expireSeconds}) async {
+    print('💾 CacheManager.set: 开始设置缓存 [$key], 数据类型=${value.runtimeType}, value=$value');
     final item = CacheItem(
       data: value,
       timestamp: DateTime.now().millisecondsSinceEpoch,
     );
-    await _cacheBox.put(key, item.toJson());
+    final jsonToSave = item.toJson();
+    print('💾 CacheManager.set: 序列化后JSON=${jsonToSave.runtimeType}, $jsonToSave');
+    
+    await _cacheBox.put(key, jsonToSave);
+    print('✅ CacheManager.set: 保存成功到缓存[$key]');
 
     if (expireSeconds != null && expireSeconds > 0) {
       await _scheduleCleanup(expireSeconds);
@@ -46,20 +52,27 @@ class CacheManager {
   }
 
   static Future<dynamic> get(String key, {int? expireSeconds}) async {
+    print('📖 CacheManager.get: 开始读取缓存 [$key]');
     final itemJson = _cacheBox.get(key);
     if (itemJson == null) {
+      print('❌ CacheManager.get: 缓存[$key] 未找到');
       return null;
     }
+    print('📖 CacheManager.get: 读取到原始数据: ${itemJson.runtimeType}, $itemJson');
 
     final item = CacheItem.fromJson(itemJson);
+    print('📖 CacheManager.get: 重建CacheItem成功，data类型: ${item.data.runtimeType}, data=${item.data}');
+    
     final effectiveExpire = expireSeconds ?? defaultExpireSeconds;
     final now = DateTime.now().millisecondsSinceEpoch;
 
     if (now - item.timestamp > effectiveExpire * 1000) {
+      print('⚠️ CacheManager.get: 缓存[$key] 已过期，删除');
       await _cacheBox.delete(key);
       return null;
     }
 
+    print('✅ CacheManager.get: 返回缓存数据');
     return item.data;
   }
 

@@ -6,7 +6,7 @@ import OrderDetailModal from '~/components/orders/OrderDetailModal.vue'
 
 const { isNotificationsSlideoverOpen } = useDashboard()
 const toast = useToast()
-const { getAllOrders, getOrderDetail, getOrderStats, cancelOrder, sellerConfirmOrder } = useAdminApi()
+const { getAllOrders, getOrderDetail, getOrderStats, cancelOrder, sellerConfirmOrder, sellerCancelOrder } = useAdminApi()
 const { handleError } = useErrorHandler()
 
 const statusOptions = [
@@ -123,21 +123,28 @@ async function confirmCancelOrder() {
   }
 }
 
-function handleDetailModalCancel(orderNo: string) {
-  selectedOrder.value = null
-  isDetailModalOpen.value = false
-  orderToCancel.value = orders.value.find(o => o.order_no === orderNo) || null
-  if (orderToCancel.value) {
-    isCancelConfirmOpen.value = true
-  }
-}
-
 async function handleSellerConfirm(orderNo: string) {
   try {
     await sellerConfirmOrder(orderNo)
     toast.add({
       title: '确认成功',
       description: '订单已成功确认',
+      color: 'success'
+    })
+    selectedOrder.value = null
+    isDetailModalOpen.value = false
+    await Promise.all([loadOrders(), loadStats()])
+  } catch (error) {
+    handleError(error)
+  }
+}
+
+async function handleSellerCancel(orderNo: string) {
+  try {
+    await sellerCancelOrder(orderNo)
+    toast.add({
+      title: '取消成功',
+      description: '订单已成功取消',
       color: 'success'
     })
     selectedOrder.value = null
@@ -280,7 +287,7 @@ function handlePageChange(page: number) {
   <OrderDetailModal
     v-model:open="isDetailModalOpen"
     :order="selectedOrder"
-    @cancel="handleDetailModalCancel"
     @seller-confirm="handleSellerConfirm"
+    @seller-cancel="handleSellerCancel"
   />
 </template>

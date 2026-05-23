@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../repositories/order_repository.dart';
 
@@ -8,7 +9,6 @@ class OrderViewModel extends GetxController {
   var sellOrders = <Map<String, dynamic>>[].obs;
   var selectedTab = 0.obs;
   var isLoading = true.obs;
-  var isRefreshing = false.obs;
   
   var orderDetails = <String, Map<String, dynamic>>{}.obs;
   var isDetailLoading = false.obs;
@@ -16,46 +16,125 @@ class OrderViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    loadOrders();
+    debugPrint('OrderViewModel.onInit()');
+    loadOrders(forceRefresh: true);
   }
 
-  Future<void> loadOrders({bool forceRefresh = false}) async {
-    if (forceRefresh) {
-      isRefreshing.value = true;
-    } else if (isLoading.value) {
-      return;
+  List<Map<String, dynamic>> _convertToList(dynamic data) {
+    if (data == null) return [];
+    if (data is List) {
+      return data.map((item) {
+        if (item is Map<String, dynamic>) return item;
+        if (item is Map) return Map<String, dynamic>.from(item);
+        return <String, dynamic>{};
+      }).toList();
     }
+    return [];
+  }
 
+  Future<void> loadOrders({bool refresh = false, bool forceRefresh = false}) async {
     isLoading.value = true;
 
     try {
-      await Future.wait([
-        _loadBuyOrders(forceRefresh),
-        _loadSellOrders(forceRefresh),
-      ]);
-    } catch (e) {
-      print('加载订单失败: $e');
-    } finally {
+      debugPrint('====================');
+      debugPrint('加载订单数据...');
+      
+      var buyResponse = await _orderRepository.getMyBuyOrders(forceRefresh: forceRefresh);
+      var sellResponse = await _orderRepository.getMySellOrders(forceRefresh: forceRefresh);
+      
+      debugPrint('购买订单响应: $buyResponse');
+      debugPrint('卖出订单响应: $sellResponse');
+
+      // 解析购买订单
+      dynamic buyOrdersData;
+      if (buyResponse is Map<String, dynamic> && buyResponse.containsKey('orders')) {
+        buyOrdersData = buyResponse['orders'];
+      } else if (buyResponse is Map<String, dynamic> && buyResponse.containsKey('list')) {
+        buyOrdersData = buyResponse['list'];
+      } else if (buyResponse is List) {
+        buyOrdersData = buyResponse;
+      }
+      
+      // 解析卖出订单
+      dynamic sellOrdersData;
+      if (sellResponse is Map<String, dynamic> && sellResponse.containsKey('orders')) {
+        sellOrdersData = sellResponse['orders'];
+      } else if (sellResponse is Map<String, dynamic> && sellResponse.containsKey('list')) {
+        sellOrdersData = sellResponse['list'];
+      } else if (sellResponse is List) {
+        sellOrdersData = sellResponse;
+      }
+
+      var buyList = _convertToList(buyOrdersData);
+      var sellList = _convertToList(sellOrdersData);
+      
+      if (buyList.isNotEmpty) {
+        debugPrint('购买订单第一条数据: ${buyList[0]}');
+        debugPrint('购买订单第一条keys: ${buyList[0].keys.toList()}');
+      }
+      if (sellList.isNotEmpty) {
+        debugPrint('卖出订单第一条数据: ${sellList[0]}');
+        debugPrint('卖出订单第一条keys: ${sellList[0].keys.toList()}');
+      }
+      
+      debugPrint('购买订单数量: ${buyList.length}');
+      debugPrint('卖出订单数量: ${sellList.length}');
+      debugPrint('====================');
+      
+      buyOrders.value = buyList;
+      sellOrders.value = sellList;
       isLoading.value = false;
-      isRefreshing.value = false;
+    } catch (e) {
+      debugPrint('加载订单异常: $e');
+      isLoading.value = false;
     }
   }
 
-  Future<void> _loadBuyOrders(bool forceRefresh) async {
-    try {
-      var response = await _orderRepository.getMyBuyOrders(forceRefresh: forceRefresh);
-      buyOrders.value = List<Map<String, dynamic>>.from(response['list'] ?? []);
-    } catch (e) {
-      print('加载购买订单失败: $e');
-    }
+  void refreshData() {
+    loadOrders(refresh: true, forceRefresh: true);
   }
 
-  Future<void> _loadSellOrders(bool forceRefresh) async {
+  Future<void> refreshBackground() async {
     try {
-      var response = await _orderRepository.getMySellOrders(forceRefresh: forceRefresh);
-      sellOrders.value = List<Map<String, dynamic>>.from(response['list'] ?? []);
+      var buyResponse = await _orderRepository.getMyBuyOrders(forceRefresh: true);
+      var sellResponse = await _orderRepository.getMySellOrders(forceRefresh: true);
+
+      // 解析购买订单
+      dynamic buyOrdersData;
+      if (buyResponse is Map<String, dynamic> && buyResponse.containsKey('orders')) {
+        buyOrdersData = buyResponse['orders'];
+      } else if (buyResponse is Map<String, dynamic> && buyResponse.containsKey('list')) {
+        buyOrdersData = buyResponse['list'];
+      } else if (buyResponse is List) {
+        buyOrdersData = buyResponse;
+      }
+      
+      // 解析卖出订单
+      dynamic sellOrdersData;
+      if (sellResponse is Map<String, dynamic> && sellResponse.containsKey('orders')) {
+        sellOrdersData = sellResponse['orders'];
+      } else if (sellResponse is Map<String, dynamic> && sellResponse.containsKey('list')) {
+        sellOrdersData = sellResponse['list'];
+      } else if (sellResponse is List) {
+        sellOrdersData = sellResponse;
+      }
+      
+      var newBuyOrders = _convertToList(buyOrdersData);
+      var newSellOrders = _convertToList(sellOrdersData);
+
+      var oldBuyDataJson = buyOrders.toString();
+      var newBuyDataJson = newBuyOrders.toString();
+      var oldSellDataJson = sellOrders.toString();
+      var newSellDataJson = newSellOrders.toString();
+
+      if (oldBuyDataJson != newBuyDataJson) {
+        buyOrders.value = newBuyOrders;
+      }
+      if (oldSellDataJson != newSellDataJson) {
+        sellOrders.value = newSellOrders;
+      }
     } catch (e) {
-      print('加载出售订单失败: $e');
+      debugPrint('后台刷新订单失败: $e');
     }
   }
 
@@ -70,7 +149,7 @@ class OrderViewModel extends GetxController {
       orderDetails[orderNo] = response;
       return response;
     } catch (e) {
-      print('加载订单详情失败: $e');
+      debugPrint('加载订单详情失败: $e');
       return null;
     } finally {
       isDetailLoading.value = false;
@@ -85,7 +164,7 @@ class OrderViewModel extends GetxController {
       await loadOrders(forceRefresh: true);
       return true;
     } catch (e) {
-      print('确认订单失败: $e');
+      debugPrint('确认订单失败: $e');
       return false;
     }
   }
@@ -98,7 +177,7 @@ class OrderViewModel extends GetxController {
       await loadOrders(forceRefresh: true);
       return true;
     } catch (e) {
-      print('取消订单失败: $e');
+      debugPrint('取消订单失败: $e');
       return false;
     }
   }
