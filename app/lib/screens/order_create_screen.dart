@@ -266,14 +266,12 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                           padding: EdgeInsets.all(16.w),
                           child: Column(
                             children: [
-                              const Text('卖家收款码 1',
+                              const Text('卖家收款码',
                                   style: TextStyle(fontSize: 16)),
                               SizedBox(height: 16.h),
                               GestureDetector(
                                 onLongPress: _savePaymentCode,
                                 child: Container(
-                                  width: 250.w,
-                                  height: 250.h,
                                   decoration: BoxDecoration(
                                     border:
                                         Border.all(color: AppTheme.borderColor),
@@ -282,8 +280,6 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                                   child: _sellerPaymentCode.isNotEmpty
                                       ? Image.network(
                                           _sellerPaymentCode,
-                                          width: 250.w,
-                                          height: 250.h,
                                           fit: BoxFit.contain,
                                         )
                                       : const Center(child: Text('暂无收款码')),

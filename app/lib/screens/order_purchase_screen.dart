@@ -350,13 +350,11 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
       padding: EdgeInsets.all(16.w),
       child: Column(
         children: [
-          const Text('卖家收款码 3', style: TextStyle(fontSize: 16)),
+          const Text('卖家收款码', style: TextStyle(fontSize: 16)),
           SizedBox(height: 16.h),
           GestureDetector(
             onLongPress: _savePaymentCode,
             child: Container(
-              width: 250.w,
-              height: 250.h,
               decoration: BoxDecoration(
                 border: Border.all(color: AppTheme.borderColor),
                 borderRadius: BorderRadius.circular(8.r),
@@ -364,8 +362,6 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
               child: _sellerPaymentCode.isNotEmpty
                   ? Image.network(
                       _getFullImageUrl(_sellerPaymentCode),
-                      width: 250.w,
-                      height: 250.h,
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         return const Center(child: Text('收款码加载失败'));

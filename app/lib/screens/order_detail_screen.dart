@@ -252,7 +252,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: AppTheme.accentGoldLight,
+            color: AppTheme.bgSecondary,
             borderRadius: BorderRadius.circular(12.r),
           ),
           padding: EdgeInsets.all(16.w),
@@ -266,7 +266,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Text(
                 _formatTime(_remainingSeconds),
                 style: const TextStyle(
-                  fontSize: 48,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.error,
                 ),
@@ -283,11 +283,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           padding: EdgeInsets.all(16.w),
           child: Column(
             children: [
-              const Text('卖家收款码 2', style: TextStyle(fontSize: 16)),
+              const Text('卖家收款码', style: TextStyle(fontSize: 16)),
               SizedBox(height: 16.h),
               Container(
-                width: 200.w,
-                height: 200.h,
                 decoration: BoxDecoration(
                   border: Border.all(color: AppTheme.borderColor),
                   borderRadius: BorderRadius.circular(8.r),
@@ -295,8 +293,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: paymentCodeUrl != null && paymentCodeUrl.isNotEmpty
                     ? Image.network(
                         _getFullImageUrl(paymentCodeUrl),
-                        width: 200.w,
-                        height: 200.h,
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return const Center(child: Text('收款码加载失败'));
