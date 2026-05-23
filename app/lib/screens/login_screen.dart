@@ -18,13 +18,13 @@ class LoginScreen extends StatelessWidget {
 
     void handleLogin() async {
       bool success = await viewModel.login();
-      
+
       if (success) {
         BotToast.showText(text: '登录成功');
         await Future.delayed(const Duration(milliseconds: 500));
-        
+
         int authStatus = StorageUtil.getAuthStatus();
-        
+
         if (authStatus == 2) {
           context.go('/home');
         } else if (authStatus == 1) {
@@ -45,14 +45,13 @@ class LoginScreen extends StatelessWidget {
             padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
-                SizedBox(height: 80.h),
-                
+                SizedBox(height: 40.h),
                 // Logo区域
                 Container(
                   width: 100.w,
                   height: 100.h,
                   decoration: BoxDecoration(
-                    color: AppTheme.accentGold,
+                    color: AppTheme.primaryBlue,
                     borderRadius: BorderRadius.circular(20.r),
                     boxShadow: [
                       BoxShadow(
@@ -70,25 +69,25 @@ class LoginScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(height: 20.h),
+                SizedBox(height: 10.h),
                 const Text(
                   '滇商盟',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.primaryBlue,
                   ),
                 ),
                 const Text(
                   'B2B代金券交易平台',
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textSecondary,
+                    color: AppTheme.info,
                   ),
                 ),
-                
+
                 SizedBox(height: 50.h),
-                
+
                 // 登录表单
                 Container(
                   decoration: BoxDecoration(
@@ -114,7 +113,7 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 30.h),
-                      
+
                       // 手机号输入
                       Container(
                         decoration: BoxDecoration(
@@ -124,7 +123,8 @@ class LoginScreen extends StatelessWidget {
                         child: Row(
                           children: [
                             Container(
-                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 16.h),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w, vertical: 16.h),
                               decoration: BoxDecoration(
                                 color: AppTheme.bgTertiary,
                                 borderRadius: BorderRadius.only(
@@ -143,12 +143,14 @@ class LoginScreen extends StatelessWidget {
                             ),
                             Expanded(
                               child: TextField(
-                                onChanged: (value) => viewModel.phone.value = value,
+                                onChanged: (value) =>
+                                    viewModel.phone.value = value,
                                 keyboardType: TextInputType.phone,
                                 maxLength: 11,
                                 decoration: InputDecoration(
                                   hintText: '请输入手机号',
-                                  hintStyle: const TextStyle(color: AppTheme.textTertiary),
+                                  hintStyle: const TextStyle(
+                                      color: AppTheme.textTertiary),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.only(
                                       topRight: Radius.circular(11.r),
@@ -161,7 +163,8 @@ class LoginScreen extends StatelessWidget {
                                       topRight: Radius.circular(11.r),
                                       bottomRight: Radius.circular(11.r),
                                     ),
-                                    borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
+                                    borderSide: const BorderSide(
+                                        color: AppTheme.primaryBlue, width: 2),
                                   ),
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: 16.w,
@@ -177,23 +180,27 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      
+
                       // 密码输入
                       StatefulBuilder(
                         builder: (context, setState) => TextField(
-                          onChanged: (value) => viewModel.password.value = value,
+                          onChanged: (value) =>
+                              viewModel.password.value = value,
                           keyboardType: TextInputType.text,
                           obscureText: !showPassword,
                           decoration: InputDecoration(
                             hintText: '请输入密码',
-                            hintStyle: const TextStyle(color: AppTheme.textTertiary),
+                            hintStyle:
+                                const TextStyle(color: AppTheme.textTertiary),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12.r),
-                              borderSide: const BorderSide(color: AppTheme.borderColor),
+                              borderSide:
+                                  const BorderSide(color: AppTheme.borderColor),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12.r),
-                              borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
+                              borderSide: const BorderSide(
+                                  color: AppTheme.primaryBlue, width: 2),
                             ),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 16.w,
@@ -203,7 +210,9 @@ class LoginScreen extends StatelessWidget {
                             fillColor: AppTheme.bgTertiary,
                             suffixIcon: IconButton(
                               icon: Icon(
-                                showPassword ? Icons.visibility : Icons.visibility_off,
+                                showPassword
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
                                 color: AppTheme.textTertiary,
                               ),
                               onPressed: () {
@@ -216,33 +225,38 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 30.h),
-                      
+
                       // 登录按钮
                       SizedBox(
                         width: double.infinity,
                         height: 52.h,
                         child: Obx(() => ElevatedButton(
-                          onPressed: viewModel.isLoading.value ? null : handleLogin,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryBlue,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.r),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: viewModel.isLoading.value
-                              ? const CircularProgressIndicator(color: Colors.white)
-                              : const Text(
-                                  '登录',
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              onPressed: viewModel.isLoading.value
+                                  ? null
+                                  : handleLogin,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryBlue,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12.r),
                                 ),
-                        )),
+                                elevation: 0,
+                              ),
+                              child: viewModel.isLoading.value
+                                  ? const CircularProgressIndicator(
+                                      color: Colors.white)
+                                  : const Text(
+                                      '登录',
+                                      style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                            )),
                       ),
                     ],
                   ),
                 ),
-                
+
                 // 忘记密码
                 SizedBox(height: 20.h),
                 TextButton(
@@ -254,7 +268,7 @@ class LoginScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 14, color: AppTheme.primaryBlue),
                   ),
                 ),
-                
+
                 // 注册跳转
                 SizedBox(height: 10.h),
                 Row(
@@ -262,7 +276,8 @@ class LoginScreen extends StatelessWidget {
                   children: [
                     const Text(
                       '还没有账号？',
-                      style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
+                      style: TextStyle(
+                          fontSize: 14, color: AppTheme.textSecondary),
                     ),
                     TextButton(
                       onPressed: () {
@@ -270,7 +285,8 @@ class LoginScreen extends StatelessWidget {
                       },
                       child: const Text(
                         '立即注册',
-                        style: TextStyle(fontSize: 14, color: AppTheme.primaryBlue),
+                        style: TextStyle(
+                            fontSize: 14, color: AppTheme.primaryBlue),
                       ),
                     ),
                   ],

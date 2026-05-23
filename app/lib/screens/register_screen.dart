@@ -16,7 +16,8 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   bool _isLoading = false;
   bool _showPassword = false;
   bool _showConfirmPassword = false;
@@ -81,14 +82,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
             padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
-                SizedBox(height: 40.h),
-                
                 // Logo区域
                 Container(
                   width: 100.w,
                   height: 100.h,
                   decoration: BoxDecoration(
-                    color: AppTheme.accentGold,
+                    color: AppTheme.primaryBlue,
                     borderRadius: BorderRadius.circular(20.r),
                     boxShadow: [
                       BoxShadow(
@@ -106,25 +105,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                 ),
-                SizedBox(height: 20.h),
+                SizedBox(height: 10.h),
                 const Text(
                   '滇商盟',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.primaryBlue,
                   ),
                 ),
                 const Text(
                   'B2B代金券交易平台',
                   style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textSecondary,
+                    color: AppTheme.info,
                   ),
                 ),
-                
+
                 SizedBox(height: 50.h),
-                
+
                 // 注册表单
                 Container(
                   decoration: BoxDecoration(
@@ -150,7 +149,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       SizedBox(height: 30.h),
-                      
+
                       // 手机号输入
                       TextField(
                         controller: _phoneController,
@@ -158,14 +157,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         maxLength: 11,
                         decoration: InputDecoration(
                           hintText: '请输入手机号',
-                          hintStyle: const TextStyle(color: AppTheme.textTertiary),
+                          hintStyle:
+                              const TextStyle(color: AppTheme.textTertiary),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.borderColor),
+                            borderSide:
+                                const BorderSide(color: AppTheme.borderColor),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
+                            borderSide: const BorderSide(
+                                color: AppTheme.primaryBlue, width: 2),
                           ),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 16.w,
@@ -177,7 +179,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      
+
                       // 密码输入
                       TextField(
                         controller: _passwordController,
@@ -185,14 +187,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscureText: !_showPassword,
                         decoration: InputDecoration(
                           hintText: '请输入密码',
-                          hintStyle: const TextStyle(color: AppTheme.textTertiary),
+                          hintStyle:
+                              const TextStyle(color: AppTheme.textTertiary),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.borderColor),
+                            borderSide:
+                                const BorderSide(color: AppTheme.borderColor),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
+                            borderSide: const BorderSide(
+                                color: AppTheme.primaryBlue, width: 2),
                           ),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 16.w,
@@ -202,7 +207,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           fillColor: AppTheme.bgTertiary,
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _showPassword ? Icons.visibility : Icons.visibility_off,
+                              _showPassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
                               color: AppTheme.textTertiary,
                             ),
                             onPressed: () {
@@ -214,7 +221,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       SizedBox(height: 16.h),
-                      
+
                       // 确认密码输入
                       TextField(
                         controller: _confirmPasswordController,
@@ -222,14 +229,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         obscureText: !_showConfirmPassword,
                         decoration: InputDecoration(
                           hintText: '请确认密码',
-                          hintStyle: const TextStyle(color: AppTheme.textTertiary),
+                          hintStyle:
+                              const TextStyle(color: AppTheme.textTertiary),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.borderColor),
+                            borderSide:
+                                const BorderSide(color: AppTheme.borderColor),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12.r),
-                            borderSide: const BorderSide(color: AppTheme.primaryBlue, width: 2),
+                            borderSide: const BorderSide(
+                                color: AppTheme.primaryBlue, width: 2),
                           ),
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 16.w,
@@ -239,7 +249,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           fillColor: AppTheme.bgTertiary,
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _showConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                              _showConfirmPassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
                               color: AppTheme.textTertiary,
                             ),
                             onPressed: () {
@@ -251,7 +263,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                       SizedBox(height: 30.h),
-                      
+
                       // 注册按钮
                       SizedBox(
                         width: double.infinity,
@@ -267,10 +279,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             elevation: 0,
                           ),
                           child: _isLoading
-                              ? const CircularProgressIndicator(color: Colors.white)
+                              ? const CircularProgressIndicator(
+                                  color: Colors.white)
                               : const Text(
                                   '注册',
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                                  style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold),
                                 ),
                         ),
                       ),
