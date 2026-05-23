@@ -63,7 +63,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      debugPrint('加载订单失败: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;

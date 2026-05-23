@@ -37,10 +37,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       var response = await ApiProvider.getOrderDetail(widget.orderNo);
       var data = response.data['data'];
 
-      debugPrint('========== 订单详情响应 ==========');
-      debugPrint('完整响应: ${response.data}');
-      debugPrint('data字段: $data');
-
       setState(() {
         _orderDetail = data;
         _isLoading = false;
@@ -62,8 +58,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         }
       }
     } catch (e) {
-      debugPrint('========== 加载订单详情失败 ==========');
-      debugPrint('错误: $e');
       BotToast.showText(text: '加载失败');
       setState(() {
         _isLoading = false;
@@ -182,7 +176,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 BotToast.showText(text: '订单确认成功');
                 _loadOrderDetail();
               } catch (e) {
-                debugPrint('确认订单失败: $e');
                 BotToast.showText(text: '确认失败');
               } finally {
                 BotToast.closeAllLoading();
@@ -215,7 +208,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 BotToast.showText(text: '订单已取消');
                 _loadOrderDetail();
               } catch (e) {
-                debugPrint('取消订单失败: $e');
                 BotToast.showText(text: '取消失败');
               } finally {
                 BotToast.closeAllLoading();
@@ -237,7 +229,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       try {
         var uploadResponse =
             await ApiProvider.uploadOrderImage(image.path, widget.orderNo);
-        debugPrint('上传凭证响应: ${uploadResponse.data}');
 
         var responseData = uploadResponse.data as Map<String, dynamic>;
         var data = responseData['data'] as Map<String, dynamic>? ?? {};
@@ -251,7 +242,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         BotToast.showText(text: '上传成功');
         _loadOrderDetail();
       } catch (e) {
-        debugPrint('上传凭证失败: $e');
         BotToast.showText(text: '上传失败');
       } finally {
         BotToast.closeAllLoading();
