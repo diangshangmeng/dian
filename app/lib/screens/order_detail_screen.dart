@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../config/env.dart';
 import '../services/api_provider.dart';
+import '../utils/image_url_util.dart';
 import '../utils/storage.dart';
 import '../utils/theme.dart';
 
@@ -81,7 +82,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             Center(
               child: InteractiveViewer(
                 child: Image.network(
-                  _getFullImageUrl(imageUrl),
+                  ImageUrlUtil.getFullImageUrl(imageUrl),
                   fit: BoxFit.contain,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
@@ -301,7 +302,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 child: paymentCodeUrl != null && paymentCodeUrl.isNotEmpty
                     ? Image.network(
-                        _getFullImageUrl(paymentCodeUrl),
+                        ImageUrlUtil.getFullImageUrl(paymentCodeUrl),
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return const Center(child: Text('收款码加载失败'));
@@ -368,7 +369,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8.r),
                       child: Image.network(
-                        _getFullImageUrl(paymentVoucher),
+                        ImageUrlUtil.getFullImageUrl(paymentVoucher),
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, loadingProgress) {
                           if (loadingProgress == null) return child;
@@ -428,7 +429,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8.r),
                       child: Image.network(
-                        _getFullImageUrl(paymentVoucher),
+                        ImageUrlUtil.getFullImageUrl(paymentVoucher),
                         fit: BoxFit.contain,
                         loadingBuilder: (context, child, loadingProgress) {
                           if (loadingProgress == null) return child;
@@ -543,10 +544,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  String _getFullImageUrl(String? url) {
-    if (url == null || url.isEmpty) return '';
-    return url.startsWith('http') ? url : '${Env.apiBaseUrl}$url';
-  }
+
 
   String _formatTime(int seconds) {
     int minutes = seconds ~/ 60;
@@ -640,7 +638,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                             BorderRadius.circular(8.r),
                                         image: DecorationImage(
                                           image: NetworkImage(
-                                            _getFullImageUrl(_orderDetail![
+                                            ImageUrlUtil.getFullImageUrl(_orderDetail![
                                                     'product_image_url']
                                                 ?.toString()),
                                           ),

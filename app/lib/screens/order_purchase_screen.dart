@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../config/env.dart';
 import '../services/api_provider.dart';
+import '../utils/image_url_util.dart';
 import '../utils/theme.dart';
 
 class OrderPurchaseScreen extends StatefulWidget {
@@ -226,10 +227,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
     BotToast.showText(text: '长按图片保存到相册');
   }
 
-  String _getFullImageUrl(String? url) {
-    if (url == null || url.isEmpty) return '';
-    return url.startsWith('http') ? url : '${Env.apiBaseUrl}$url';
-  }
+
 
   Widget _buildProductInfo() {
     if (_productInfo == null) return const SizedBox();
@@ -253,7 +251,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8.r),
                   child: Image.network(
-                    _getFullImageUrl(
+                    ImageUrlUtil.getFullImageUrl(
                         _productInfo!['image_url']?.toString() ?? ''),
                     width: 100.w,
                     height: 100.h,
@@ -361,7 +359,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
               ),
               child: _sellerPaymentCode.isNotEmpty
                   ? Image.network(
-                      _getFullImageUrl(_sellerPaymentCode),
+                      ImageUrlUtil.getFullImageUrl(_sellerPaymentCode),
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) {
                         return const Center(child: Text('收款码加载失败'));
@@ -475,7 +473,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
     if (_orderInfo == null) return const SizedBox();
 
     String imageUrl =
-        _getFullImageUrl(_orderInfo!['productImage']?.toString() ?? '');
+        ImageUrlUtil.getFullImageUrl(_orderInfo!['productImage']?.toString() ?? '');
 
     return Column(
       children: [

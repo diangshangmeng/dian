@@ -5,6 +5,7 @@ import 'package:bot_toast/bot_toast.dart';
 
 import '../config/env.dart';
 import '../services/api_provider.dart';
+import '../utils/image_url_util.dart';
 import '../utils/storage.dart';
 import '../utils/theme.dart';
 
@@ -62,10 +63,7 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
     return '¥${(price / 100).toStringAsFixed(2)}';
   }
 
-  String _getFullImageUrl(String? url) {
-    if (url == null || url.isEmpty) return '';
-    return url.startsWith('http') ? url : '${Env.apiBaseUrl}$url';
-  }
+
 
   void _buyNow() {
     if (_productInfo == null || _productInfo!.isEmpty) return;
@@ -96,10 +94,10 @@ class _CouponDetailScreenState extends State<CouponDetailScreen> {
                         width: double.infinity,
                         color: Colors.grey.shade200,
                         child:
-                            _getFullImageUrl(_productInfo!['DisplayImageURL'])
+                            ImageUrlUtil.getFullImageUrl(_productInfo!['DisplayImageURL'])
                                     .isNotEmpty
                                 ? Image.network(
-                                    _getFullImageUrl(
+                                    ImageUrlUtil.getFullImageUrl(
                                         _productInfo!['DisplayImageURL']),
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) {

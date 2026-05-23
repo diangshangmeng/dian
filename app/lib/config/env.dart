@@ -8,6 +8,7 @@ enum Environment {
 
 class EnvConfig {
   final String apiBaseUrl;
+  final String imageBaseUrl;
   final Duration connectTimeout;
   final Duration receiveTimeout;
   final bool debugMode;
@@ -16,6 +17,7 @@ class EnvConfig {
 
   EnvConfig({
     required this.apiBaseUrl,
+    required this.imageBaseUrl,
     required this.connectTimeout,
     required this.receiveTimeout,
     required this.debugMode,
@@ -30,6 +32,7 @@ class Env {
   static final Map<Environment, EnvConfig> _configs = {
     Environment.development: EnvConfig(
       apiBaseUrl: 'http://192.168.1.15:8080',
+      imageBaseUrl: 'http://192.168.1.15:8080',
       connectTimeout: AppConstants.connectTimeout,
       receiveTimeout: AppConstants.receiveTimeout,
       debugMode: true,
@@ -38,6 +41,7 @@ class Env {
     ),
     Environment.testing: EnvConfig(
       apiBaseUrl: 'http://test.mercouponx.com',
+      imageBaseUrl: 'http://test.mercouponx.com',
       connectTimeout: AppConstants.connectTimeout,
       receiveTimeout: AppConstants.receiveTimeout,
       debugMode: true,
@@ -46,6 +50,7 @@ class Env {
     ),
     Environment.production: EnvConfig(
       apiBaseUrl: 'https://api.mercouponx.com',
+      imageBaseUrl: 'https://img.mercouponx.com',
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
       debugMode: false,
@@ -69,6 +74,7 @@ class Env {
   static bool get isProduction => _currentEnv == Environment.production;
 
   static String get apiBaseUrl => config.apiBaseUrl;
+  static String get imageBaseUrl => config.imageBaseUrl;
   static Duration get connectTimeout => config.connectTimeout;
   static Duration get receiveTimeout => config.receiveTimeout;
   static bool get debugMode => config.debugMode;
