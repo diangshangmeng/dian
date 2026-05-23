@@ -266,7 +266,7 @@ class _OrderCreateScreenState extends State<OrderCreateScreen> {
                           padding: EdgeInsets.all(16.w),
                           child: Column(
                             children: [
-                              const Text('卖家收款码',
+                              const Text('卖家收款码 1',
                                   style: TextStyle(fontSize: 16)),
                               SizedBox(height: 16.h),
                               GestureDetector(

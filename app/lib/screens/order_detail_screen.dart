@@ -283,7 +283,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           padding: EdgeInsets.all(16.w),
           child: Column(
             children: [
-              const Text('卖家收款码', style: TextStyle(fontSize: 16)),
+              const Text('卖家收款码 2', style: TextStyle(fontSize: 16)),
               SizedBox(height: 16.h),
               Container(
                 width: 200.w,
@@ -303,6 +303,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         },
                       )
                     : const Center(child: Text('暂无收款码')),
+              ),
+              SizedBox(height: 12.h),
+              const Text(
+                '长按保存收款码',
+                style: TextStyle(fontSize: 12, color: AppTheme.textTertiary),
               ),
             ],
           ),

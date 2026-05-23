@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -22,11 +23,25 @@ class _OrdersScreenState extends State<OrdersScreen> {
   List<Map<String, dynamic>> _sellOrders = [];
   bool _isLoading = true;
   int _selectedTab = 0;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _loadOrders();
+    _startTimer();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {});
+    });
   }
 
   void _loadOrders() async {
@@ -111,15 +126,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
             style: TextStyle(fontSize: 12.sp, color: Colors.red));
       }
 
-      int hours = diff.inHours;
-      int minutes = diff.inMinutes % 60;
-      int seconds = diff.inSeconds % 60;
+      int totalSeconds = diff.inSeconds;
+      int minutes = totalSeconds ~/ 60;
+      int seconds = totalSeconds % 60;
 
-      return Text('$hours:$minutes:$seconds',
-          style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w600,
-              color: Colors.orange));
+      return Text(
+        '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}',
+        style: TextStyle(
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w600,
+          color: Colors.orange,
+        ),
+      );
     } catch (e) {
       return const SizedBox.shrink();
     }

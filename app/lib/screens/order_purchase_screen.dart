@@ -61,6 +61,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
           '';
       String imageUrl = data['image_url']?.toString() ??
           data['ImageURL']?.toString() ??
+          data['DisplayImageURL']?.toString() ??
           data['product_image_url']?.toString() ??
           data['productImageURL']?.toString() ??
           '';
@@ -313,7 +314,8 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('商品价格'),
+              const Text('商品价格',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 4.h),
               if (originalPrice > 0 && originalPrice != price)
                 Text(
@@ -348,7 +350,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
       padding: EdgeInsets.all(16.w),
       child: Column(
         children: [
-          const Text('卖家收款码', style: TextStyle(fontSize: 16)),
+          const Text('卖家收款码 3', style: TextStyle(fontSize: 16)),
           SizedBox(height: 16.h),
           GestureDetector(
             onLongPress: _savePaymentCode,
@@ -377,6 +379,97 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
             '长按保存收款码',
             style: TextStyle(fontSize: 12, color: AppTheme.textTertiary),
           ),
+        ],
+      ),
+    );
+  }
+
+  // 付款流程说明组件（注意：我修正了拼写错误，从_PaymentRuls改为_PaymentRules）
+  Widget _PaymentRules() {
+    // 构建单个规则项的内部方法
+    Widget _buildRuleItem(int stepNumber, String title, String description) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 左侧步骤数字圆形
+          Container(
+            width: 24.w,
+            height: 24.w,
+            decoration: BoxDecoration(
+              color: AppTheme.success,
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Center(
+              child: Text(
+                '$stepNumber',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 12.w),
+          // 右侧文字内容
+          Expanded(
+            child: RichText(
+              text: TextSpan(
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: AppTheme.textPrimary,
+                  height: 1.5, // 行高优化，提高可读性
+                ),
+                children: [
+                  TextSpan(
+                    text: '$title：',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: description),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      // width: double.infinity,
+      // margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 标题
+          Text(
+            '付款流程说明',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          // 4个步骤
+          _buildRuleItem(1, '保存收款码', '长按收款码图片保存到手机相册'),
+          SizedBox(height: 16.h),
+          _buildRuleItem(2, '完成付款', '打开微信/支付宝，扫描相册中的收款码支付对应金额'),
+          SizedBox(height: 16.h),
+          _buildRuleItem(3, '上传凭证', '返回App，在订单详情页点击"上传付款凭证"，选择付款截图'),
+          SizedBox(height: 16.h),
+          _buildRuleItem(4, '等待确认', '卖家确认收款后，交易自动完成'),
         ],
       ),
     );
@@ -525,7 +618,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
         SizedBox(height: 20.h),
         _buildPriceInfo(),
         SizedBox(height: 20.h),
-        _buildPaymentCode(),
+        _PaymentRules(),
         SizedBox(height: 30.h),
         SizedBox(
           width: double.infinity,
@@ -552,7 +645,7 @@ class _OrderPurchaseScreenState extends State<OrderPurchaseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.accentGoldLighter,
+      backgroundColor: AppTheme.bgDisabled,
       appBar: AppBar(
         title: const Text('确认购买'),
       ),
