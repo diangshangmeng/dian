@@ -26,6 +26,12 @@ type Config struct {
 	SMSAccessKeySecret string
 	ImageUploadPath string
 	MaxImageSize    int64
+	LogLevel        string
+	LogFilename     string
+	LogMaxSize      int
+	LogMaxBackups   int
+	LogMaxAge       int
+	LogCompress     bool
 }
 
 var AppConfig *Config
@@ -55,6 +61,12 @@ func LoadConfig() error {
 		SMSAccessKeySecret: getEnv("SMS_ACCESS_KEY_SECRET", ""),
 		ImageUploadPath: getEnv("IMAGE_UPLOAD_PATH", "./uploads"),
 		MaxImageSize:    getEnvAsInt64("MAX_IMAGE_SIZE", 2097152),
+		LogLevel:        getEnv("LOG_LEVEL", "info"),
+		LogFilename:     getEnv("LOG_FILENAME", "./logs/app.log"),
+		LogMaxSize:      getEnvAsInt("LOG_MAX_SIZE", 100),
+		LogMaxBackups:   getEnvAsInt("LOG_MAX_BACKUPS", 30),
+		LogMaxAge:       getEnvAsInt("LOG_MAX_AGE", 7),
+		LogCompress:     getEnvAsBool("LOG_COMPRESS", false),
 	}
 
 	return nil
@@ -84,6 +96,17 @@ func getEnvAsInt64(key string, defaultValue int64) int64 {
 		_, err := fmt.Sscanf(value, "%d", &result)
 		if err == nil {
 			return result
+		}
+	}
+	return defaultValue
+}
+
+func getEnvAsBool(key string, defaultValue bool) bool {
+	if value, exists := os.LookupEnv(key); exists {
+		if value == "true" || value == "1" {
+			return true
+		} else if value == "false" || value == "0" {
+			return false
 		}
 	}
 	return defaultValue

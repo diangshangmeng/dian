@@ -13,6 +13,7 @@ import (
 var (
 	logger *zap.Logger
 	loggerOnce sync.Once
+	loggerMu sync.RWMutex
 )
 
 type LogConfig struct {
@@ -47,6 +48,7 @@ func initLogger(config LogConfig) error {
 	}
 
 	if err := os.MkdirAll(filepath.Dir(config.Filename), os.ModePerm); err != nil {
+		logger = zap.NewNop()
 		return err
 	}
 
@@ -91,6 +93,7 @@ func initLogger(config LogConfig) error {
 
 	file, err := os.OpenFile(config.Filename, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
+		logger = zap.NewNop()
 		return err
 	}
 
@@ -107,15 +110,31 @@ func initLogger(config LogConfig) error {
 }
 
 func GetLogger() *zap.Logger {
-	if logger == nil {
-		InitLogger(LogConfig{
-			Level:      "info",
-			Filename:   "./logs/app.log",
-			MaxSize:    100,
-			MaxBackups: 30,
-			MaxAge:     7,
-		})
+	loggerMu.RLock()
+	if logger != nil {
+		defer loggerMu.RUnlock()
+		return logger
 	}
+	loggerMu.RUnlock()
+
+	loggerMu.Lock()
+	defer loggerMu.Unlock()
+
+	if logger != nil {
+		return logger
+	}
+
+	err := InitLogger(LogConfig{
+		Level:      "info",
+		Filename:   "./logs/app.log",
+		MaxSize:    100,
+		MaxBackups: 30,
+		MaxAge:     7,
+	})
+	if err != nil {
+		logger = zap.NewNop()
+	}
+
 	return logger
 }
 

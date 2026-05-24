@@ -20,6 +20,18 @@ func main() {
 		return
 	}
 
+	err = util.InitLogger(util.LogConfig{
+		Level:      config.AppConfig.LogLevel,
+		Filename:   config.AppConfig.LogFilename,
+		MaxSize:    config.AppConfig.LogMaxSize,
+		MaxBackups: config.AppConfig.LogMaxBackups,
+		MaxAge:     config.AppConfig.LogMaxAge,
+		Compress:   config.AppConfig.LogCompress,
+	})
+	if err != nil {
+		fmt.Printf("初始化日志失败: %v\n", err)
+	}
+
 	err = config.InitDB()
 	if err != nil {
 		fmt.Printf("初始化数据库失败: %v\n", err)
