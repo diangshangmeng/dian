@@ -28,14 +28,9 @@ func CreateProductOrder(c *gin.Context) {
 		return
 	}
 
-	// 处理订单中的图片 URL
-	order.ProductImageURL = util.GetFullImageURL(order.ProductImageURL)
-	order.PaymentCodeImageURL = util.GetFullImageURL(order.PaymentCodeImageURL)
-	order.PaymentVoucher = util.GetFullImageURL(order.PaymentVoucher)
-
 	result := gin.H{
 		"order": order,
-		"seller_payment_code_image_url": util.GetFullImageURL(order.PaymentCodeImageURL),
+		"seller_payment_code_image_url": order.PaymentCodeImageURL,
 	}
 
 	util.ResponseSuccessWithMessage(c, result, "创建订单成功，请在15分钟内完成支付")

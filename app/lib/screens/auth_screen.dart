@@ -248,8 +248,9 @@ class _AuthScreenState extends State<AuthScreen> {
         );
       default:
         return Center(
-          child: _buildStatusCard('已认证', '恭喜您已完成商家认证',
-              Icons.check_circle, Colors.green, showButton: true),
+          child: _buildStatusCard(
+              '已认证', '恭喜您已完成商家认证', Icons.check_circle, Colors.green,
+              showButton: true),
         );
     }
   }
@@ -342,15 +343,15 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ],
           ),
-          SizedBox(height: 20.h),
+          SizedBox(height: 120.h),
           _buildUploadArea(_idCardFront, '身份证正面', 'idCardFront'),
-          SizedBox(height: 20.h),
+          SizedBox(height: 120.h),
           _buildUploadArea(_idCardBack, '身份证反面', 'idCardBack'),
-          SizedBox(height: 20.h),
+          SizedBox(height: 120.h),
           _buildUploadArea(_businessLicense, '营业执照', 'businessLicense'),
-          SizedBox(height: 20.h),
+          SizedBox(height: 120.h),
           _buildUploadArea(_paymentCode, '收款码', 'paymentCode'),
-          SizedBox(height: 30.h),
+          SizedBox(height: 120.h),
           SizedBox(
             width: double.infinity,
             height: 48.h,

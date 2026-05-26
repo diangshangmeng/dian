@@ -23,11 +23,21 @@ func SubmitAuth(userID uint64, cityID uint, idCardFront, idCardBack, businessLic
 }
 
 func GetAuthStatus(userID uint64) (*model.User, error) {
-	return repository.GetUserByID(userID)
+	user, err := repository.GetUserByID(userID)
+	if err != nil {
+		return nil, err
+	}
+	ConvertUserImageURLs(user)
+	return user, nil
 }
 
 func GetUserByID(userID uint64) (*model.User, error) {
-	return repository.GetUserByID(userID)
+	user, err := repository.GetUserByID(userID)
+	if err != nil {
+		return nil, err
+	}
+	ConvertUserImageURLs(user)
+	return user, nil
 }
 
 func CheckUserAuthStatus(userID uint64) error {
@@ -48,5 +58,10 @@ func CheckUserAuthStatus(userID uint64) error {
 }
 
 func GetUserByPhone(phone string) (*model.User, error) {
-	return repository.GetUserByPhone(phone)
+	user, err := repository.GetUserByPhone(phone)
+	if err != nil {
+		return nil, err
+	}
+	ConvertUserImageURLs(user)
+	return user, nil
 }

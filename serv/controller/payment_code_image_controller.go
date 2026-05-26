@@ -1,14 +1,8 @@
 package controller
 
 import (
-	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
-	"strings"
-	"time"
 
-	"voucher-platform/config"
 	"voucher-platform/model"
 	"voucher-platform/service"
 	"voucher-platform/util"
@@ -29,51 +23,36 @@ func UploadPaymentCodeImage(c *gin.Context) {
 		return
 	}
 
-	if file.Size > config.AppConfig.MaxImageSize {
-		util.ResponseError(c, 400, "图片超过2MB")
-		return
-	}
-
-	ext := strings.ToLower(filepath.Ext(file.Filename))
-	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" && ext != ".webp" {
-		util.ResponseError(c, 400, "图片格式不支持")
-		return
-	}
-
 	adminID := c.MustGet("adminID").(uint64)
 	adminIDUint := uint(adminID)
 
-	uploadPath := filepath.Join(config.AppConfig.ImageUploadPath, "dianshangmeng", "auth")
-	err = os.MkdirAll(uploadPath, os.ModePerm)
+	opts := service.UploadOptions{
+		ImageType:   service.ImageTypeAdminPaymentCode,
+		AdminID:     adminIDUint,
+		CompanyName: companyName,
+	}
+
+	result, err := service.UploadImage(file, opts)
 	if err != nil {
-		util.ResponseError(c, 500, "创建目录失败")
+		util.ResponseBizError(c, err)
 		return
 	}
-
-	timestamp := time.Now().Format("20060102150405")
-	fileName := fmt.Sprintf("%s%s", timestamp, ext)
-	filePath := filepath.Join(uploadPath, fileName)
-
-	if err := c.SaveUploadedFile(file, filePath); err != nil {
-		util.ResponseError(c, 500, "图片上传失败")
-		return
-	}
-
-	url := fmt.Sprintf("/uploads/dianshangmeng/auth/%s", fileName)
 
 	image := model.PaymentCodeImage{
-		Path:        url,
+		Path:        result.RelativePath,
 		CompanyName: companyName,
-		FileName:    fileName,
+		FileName:    result.FileName,
 		AdminID:     adminIDUint,
 		Size:        file.Size,
 	}
 
 	if err := service.CreatePaymentCodeImage(&image); err != nil {
-		os.Remove(filePath)
-		util.ResponseError(c, 500, "图片保存失败")
+		util.ResponseBizError(c, err)
 		return
 	}
+
+	// 将图片路径转换为完整URL
+	service.ConvertPaymentCodeImageURL(&image)
 
 	util.ResponseSuccess(c, image)
 }

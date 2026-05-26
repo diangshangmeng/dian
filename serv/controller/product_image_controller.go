@@ -1,16 +1,10 @@
 package controller
 
 import (
-	"fmt"
 	"mime/multipart"
-	"os"
-	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
-	"time"
 
-	"voucher-platform/config"
 	"voucher-platform/model"
 	"voucher-platform/service"
 	"voucher-platform/util"
@@ -39,13 +33,6 @@ func BatchUploadProductImages(c *gin.Context) {
 	adminID := c.MustGet("adminID").(uint64)
 	adminIDUint := uint(adminID)
 
-	uploadPath := filepath.Join(config.AppConfig.ImageUploadPath, "dianshangmeng", "products")
-	err = os.MkdirAll(uploadPath, os.ModePerm)
-	if err != nil {
-		util.ResponseError(c, 500, "创建目录失败")
-		return
-	}
-
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var images []model.ProductImage
@@ -56,39 +43,23 @@ func BatchUploadProductImages(c *gin.Context) {
 		go func(f *multipart.FileHeader) {
 			defer wg.Done()
 
-			if f.Size > config.AppConfig.MaxImageSize {
+			opts := service.UploadOptions{
+				ImageType: service.ImageTypeProductImage,
+				AdminID:   adminIDUint,
+			}
+
+			result, err := service.UploadImage(f, opts)
+			if err != nil {
 				mu.Lock()
-				errs = append(errs, fmt.Sprintf("图片 %s 超过2MB", f.Filename))
+				errs = append(errs, err.Error())
 				mu.Unlock()
 				return
 			}
-
-			ext := strings.ToLower(filepath.Ext(f.Filename))
-			if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif" && ext != ".webp" {
-				mu.Lock()
-				errs = append(errs, fmt.Sprintf("图片 %s 格式不支持", f.Filename))
-				mu.Unlock()
-				return
-			}
-
-			timestamp := time.Now().Format("20060102150405")
-			randStr := strconv.FormatInt(time.Now().UnixNano()%10000, 10)
-			fileName := fmt.Sprintf("%s_%s%s", timestamp, randStr, ext)
-			filePath := filepath.Join(uploadPath, fileName)
-
-			if err := c.SaveUploadedFile(f, filePath); err != nil {
-				mu.Lock()
-				errs = append(errs, fmt.Sprintf("图片 %s 上传失败", f.Filename))
-				mu.Unlock()
-				return
-			}
-
-			url := fmt.Sprintf("/uploads/dianshangmeng/products/%s", fileName)
 
 			image := model.ProductImage{
-				Path:     url,
+				Path:     result.RelativePath,
 				Name:     f.Filename,
-				FileName: fileName,
+				FileName: result.FileName,
 				Tags:     "",
 				IsUsed:   false,
 				AdminID:  adminIDUint,
@@ -107,9 +78,11 @@ func BatchUploadProductImages(c *gin.Context) {
 		for i := range images {
 			if err := service.CreateProductImage(&images[i]); err != nil {
 				mu.Lock()
-				errs = append(errs, fmt.Sprintf("图片 %s 保存失败", images[i].Name))
+				errs = append(errs, util.NewBizError(util.ErrCodeImageNotFound, "图片保存失败").Error())
 				mu.Unlock()
 			}
+			// 将图片路径转换为完整URL
+			service.ConvertProductImageURL(&images[i])
 		}
 	}
 

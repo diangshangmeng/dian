@@ -1,6 +1,7 @@
 package service
 
 import (
+	"log"
 	"voucher-platform/model"
 	"voucher-platform/repository"
 	"voucher-platform/util"
@@ -15,11 +16,17 @@ func GetPaymentCodeImageByID(id uint64) (*model.PaymentCodeImage, error) {
 	if err != nil {
 		return nil, util.NewBizError(util.ErrCodePaymentCodeImageNotFound, "付款码图片不存在")
 	}
+	ConvertPaymentCodeImageURL(image)
 	return image, nil
 }
 
 func GetPaymentCodeImageList(page int, pageSize int) ([]model.PaymentCodeImage, int64, error) {
-	return repository.GetPaymentCodeImageList(page, pageSize)
+	images, total, err := repository.GetPaymentCodeImageList(page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertPaymentCodeImageURLs(images)
+	return images, total, nil
 }
 
 func UpdatePaymentCodeImage(image *model.PaymentCodeImage) error {
@@ -31,9 +38,14 @@ func UpdatePaymentCodeImage(image *model.PaymentCodeImage) error {
 }
 
 func DeletePaymentCodeImage(id uint64) error {
-	_, err := repository.GetPaymentCodeImageByID(id)
+	image, err := repository.GetPaymentCodeImageByID(id)
 	if err != nil {
 		return util.NewBizError(util.ErrCodePaymentCodeImageNotFound, "付款码图片不存在")
 	}
+
+	if err := DeleteImage(image.Path); err != nil {
+		log.Printf("[DeletePaymentCodeImage] 删除物理文件失败，id=%d, path=%s, error=%v", id, image.Path, err)
+	}
+
 	return repository.DeletePaymentCodeImage(id)
 }

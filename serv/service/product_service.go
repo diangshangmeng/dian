@@ -15,15 +15,30 @@ func CreateProduct(product *model.Product, adminID uint, adminPhone string) erro
 }
 
 func GetProductByID(id uint64) (*model.Product, error) {
-	return repository.GetProductByID(id)
+	product, err := repository.GetProductByID(id)
+	if err != nil {
+		return nil, err
+	}
+	ConvertProductImageURLs(product)
+	return product, nil
 }
 
 func GetProductList(page int, pageSize int) ([]model.Product, int64, error) {
-	return repository.GetProductList(page, pageSize)
+	list, total, err := repository.GetProductList(page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertProductsImageURLs(list)
+	return list, total, nil
 }
 
 func GetProductListForDashboard(page int, pageSize int) ([]model.Product, int64, error) {
-	return repository.GetProductListForDashboard(page, pageSize)
+	list, total, err := repository.GetProductListForDashboard(page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertProductsImageURLs(list)
+	return list, total, nil
 }
 
 func UpdateProduct(product *model.Product) error {
@@ -119,6 +134,10 @@ func GetMyProducts(ownerPhone string, page int, pageSize int) ([]*model.Product,
 	if err != nil {
 		log.Printf("[GetMyProducts] 查询失败，ownerPhone=%s, error=%v", ownerPhone, err)
 		return nil, 0, err
+	}
+
+	for _, product := range products {
+		ConvertProductImageURLs(product)
 	}
 
 	log.Printf("[GetMyProducts] 查询成功，ownerPhone=%s, total=%d", ownerPhone, total)

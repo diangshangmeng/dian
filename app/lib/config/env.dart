@@ -40,8 +40,8 @@ class Env {
       defaultCacheDuration: const Duration(seconds: AppConstants.cacheDefaultExpireSeconds),
     ),
     Environment.testing: EnvConfig(
-      apiBaseUrl: 'http://test.mercouponx.com',
-      imageBaseUrl: 'http://test.mercouponx.com',
+      apiBaseUrl: 'https://api.dianshangmeng.tech',
+      imageBaseUrl: 'https://api.dianshangmeng.tech',
       connectTimeout: AppConstants.connectTimeout,
       receiveTimeout: AppConstants.receiveTimeout,
       debugMode: true,
@@ -49,8 +49,8 @@ class Env {
       defaultCacheDuration: const Duration(seconds: AppConstants.cacheDefaultExpireSeconds),
     ),
     Environment.production: EnvConfig(
-      apiBaseUrl: 'https://api.mercouponx.com',
-      imageBaseUrl: 'https://img.mercouponx.com',
+      apiBaseUrl: 'https://api.dianshangmeng.tech',
+      imageBaseUrl: 'https://api.dianshangmeng.tech',
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
       debugMode: false,

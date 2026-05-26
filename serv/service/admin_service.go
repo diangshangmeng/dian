@@ -26,11 +26,21 @@ func AdminLogin(username, password string) (string, error) {
 }
 
 func GetPendingUsers() ([]model.User, error) {
-	return repository.GetPendingUsers()
+	users, err := repository.GetPendingUsers()
+	if err != nil {
+		return nil, err
+	}
+	ConvertUsersImageURLs(users)
+	return users, nil
 }
 
 func GetAllUsers() ([]model.User, error) {
-	return repository.GetAllUsers()
+	users, err := repository.GetAllUsers()
+	if err != nil {
+		return nil, err
+	}
+	ConvertUsersImageURLs(users)
+	return users, nil
 }
 
 func GetAllOrders(page, pageSize int) ([]model.Order, int64, error) {
@@ -48,6 +58,8 @@ func GetAllOrders(page, pageSize int) ([]model.Order, int64, error) {
 		return nil, 0, err
 	}
 
+	ConvertOrdersImageURLs(orders)
+
 	return orders, total, nil
 }
 
@@ -56,11 +68,17 @@ func GetUserDetail(userID uint64) (*model.User, error) {
 	if err != nil {
 		return nil, util.NewBizError(util.ErrCodeUserNotFound, "用户不存在")
 	}
+	ConvertUserImageURLs(user)
 	return user, nil
 }
 
 func SearchUsers(phone string, status *int, page, pageSize int) ([]model.User, int64, error) {
-	return repository.GetUsersWithFilters(phone, status, page, pageSize)
+	users, total, err := repository.GetUsersWithFilters(phone, status, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertUsersImageURLs(users)
+	return users, total, nil
 }
 
 func BanUser(userID uint64) error {
@@ -186,6 +204,7 @@ func UpdateUser(userID uint64, cityID *uint, status *int, authStatus *int, audit
 	}
 
 	log.Printf("[UpdateUser] 用户信息更新成功，user_id=%d", userID)
+	ConvertUserImageURLs(user)
 	return user, nil
 }
 

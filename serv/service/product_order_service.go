@@ -159,5 +159,6 @@ func CreateProductOrder(productID uint64, buyerID uint64, buyerPhone string) (*m
 		return nil, nil, err
 	}
 
+	ConvertOrderImageURLs(order)
 	return order, seller, nil
 }

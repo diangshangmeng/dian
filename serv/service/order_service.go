@@ -117,15 +117,26 @@ func GetOrderDetailByID(orderID uint) (*model.Order, error) {
 	if err != nil {
 		return nil, err
 	}
+	ConvertOrderImageURLs(order)
 	return order, nil
 }
 
 func GetBuyerOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetOrdersByBuyerID(phone, page, pageSize)
+	orders, total, err := repository.GetOrdersByBuyerID(phone, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func GetSellerOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetOrdersBySellerPhone(phone, page, pageSize)
+	orders, total, err := repository.GetOrdersBySellerPhone(phone, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, error) {
@@ -219,6 +230,7 @@ func CreateOrder(buyerID uint64, listingID uint64) (*model.Order, *model.User, e
 	redisKey := fmt.Sprintf("order_lock:%s", orderNo)
 	config.RedisClient.Set(ctx, redisKey, "locked", 15*time.Minute)
 
+	ConvertOrderImageURLs(order)
 	return order, seller, nil
 }
 
@@ -526,11 +538,21 @@ func CancelOrder(orderNo string) error {
 }
 
 func GetMyBuyOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetOrdersByBuyerID(phone, page, pageSize)
+	orders, total, err := repository.GetOrdersByBuyerID(phone, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func GetMySellOrders(phone string, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetOrdersBySellerPhone(phone, page, pageSize)
+	orders, total, err := repository.GetOrdersBySellerPhone(phone, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func GetOrderDetail(orderNo string, userID uint64) (*model.Order, error) {
@@ -543,27 +565,53 @@ func GetOrderDetail(orderNo string, userID uint64) (*model.Order, error) {
 		return nil, util.NewBizError(util.ErrCodeNoPermission, "无权查看此订单")
 	}
 
+	ConvertOrderImageURLs(order)
 	return order, nil
 }
 
 func GetBuyerOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetBuyerOrdersByPhone(phone, status, page, pageSize)
+	orders, total, err := repository.GetBuyerOrdersByPhone(phone, status, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func GetSellerOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetSellerOrdersByPhone(phone, status, page, pageSize)
+	orders, total, err := repository.GetSellerOrdersByPhone(phone, status, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func GetAllOrdersByPhone(phone string, status *int, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.GetAllOrdersByPhone(phone, status, page, pageSize)
+	orders, total, err := repository.GetAllOrdersByPhone(phone, status, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func AdminGetOrders(orderNo, phone string, status *int, startTime, endTime *time.Time, page, pageSize int) ([]model.Order, int64, error) {
-	return repository.AdminGetOrders(orderNo, phone, status, startTime, endTime, page, pageSize)
+	orders, total, err := repository.AdminGetOrders(orderNo, phone, status, startTime, endTime, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	ConvertOrdersImageURLs(orders)
+	return orders, total, nil
 }
 
 func GetOrderByOrderNo(orderNo string) (*model.Order, error) {
-	return repository.GetOrderByOrderNo(orderNo)
+	order, err := repository.GetOrderByOrderNo(orderNo)
+	if err != nil {
+		return nil, err
+	}
+	ConvertOrderImageURLs(order)
+	return order, nil
 }
 
 func GetOrderStats() (map[string]int64, error) {
@@ -571,5 +619,12 @@ func GetOrderStats() (map[string]int64, error) {
 }
 
 func GetActiveOrderByProductID(productID uint64) (*model.Order, error) {
-	return repository.GetActiveOrderByProductID(productID)
+	order, err := repository.GetActiveOrderByProductID(productID)
+	if err != nil {
+		return nil, err
+	}
+	if order != nil {
+		ConvertOrderImageURLs(order)
+	}
+	return order, nil
 }
